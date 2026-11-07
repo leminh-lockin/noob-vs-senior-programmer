@@ -1,25 +1,29 @@
 {
-  "name": "NoobVsSeniorProgrammer",
-  "tree": {
-    "$className": "DataModel",
-    "ReplicatedStorage": {
-      "$className": "ReplicatedStorage",
-      "Shared": {
-        "$path": "src/shared"
-      }
-    },
-    "ServerScriptService": {
-      "$className": "ServerScriptService",
-      "Server": {
-        "$path": "src/server"
-      }
-    },
-    "StarterPlayer": {
-      "$className": "StarterPlayer",
-      "StarterPlayerScripts": {
-        "$className": "StarterPlayerScripts",
-        "$path": "src/client"
-      }
-    }
-  }
+    "name":  "NoobVsSeniorProgrammer",
+    "tree":  {
+                 "$className":  "DataModel",
+                 "ReplicatedStorage":  {
+                                           "$className":  "ReplicatedStorage",
+                                           "Shared":  {
+                                                          "$path":  "src/shared"
+                                                      }
+                                       },
+                 "ServerScriptService":  {
+                                             "$className":  "ServerScriptService",
+                                             "Server":  {
+                                                            "$path":  "src/server"
+                                                        }
+                                         },
+                 "StarterPlayer":  {
+                                       "$className":  "StarterPlayer",
+                                       "StarterPlayerScripts":  {
+                                                                    "$className":  "StarterPlayerScripts",
+                                                                    "$path":  "src/client"
+                                                                },
+                                       "StarterCharacterScripts":  {
+                                                                       "$path":  "src/character",
+                                                                       "$className":  "StarterCharacterScripts"
+                                                                   }
+                                   }
+             }
 }

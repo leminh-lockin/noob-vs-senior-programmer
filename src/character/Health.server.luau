@@ -1,0 +1,1 @@
+-- StarterCharacterScripts disables default regeneration when a Health script exists.
