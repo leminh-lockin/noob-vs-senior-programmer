@@ -27,6 +27,26 @@ local function effect(position, color, size)
     Debris:AddItem(ring, 0.25)
 end
 
+local function pose(character, jointNames, angle, windup)
+    for _, jointName in jointNames do
+        local joint = character:FindFirstChild(jointName, true)
+        if joint and joint:IsA("Motor6D") then
+            local original = joint.C0
+            local jointTween = game:GetService("TweenService")
+            jointTween:Create(joint, TweenInfo.new(windup), {C0 = original * CFrame.Angles(angle, 0, 0)}):Play()
+            task.delay(windup, function()
+                if joint.Parent then
+                    jointTween:Create(joint, TweenInfo.new(0.12), {
+                        C0 = original * CFrame.Angles(-angle * 0.35, 0, 0),
+                    }):Play()
+                    task.delay(0.12, function()
+                        if joint.Parent then jointTween:Create(joint, TweenInfo.new(0.14), {C0 = original}):Play() end
+                    end)
+                end
+            end)
+        end
+    end
+end
 function Combat.act(fighter, opponent, action, valid, publish)
     local now = workspace:GetServerTimeNow()
     if action == "Dash" then
@@ -42,6 +62,7 @@ function Combat.act(fighter, opponent, action, valid, publish)
         if now < fighter.blockAt or now < fighter.attackAt then return end
         fighter.blockAt = now + 1.55
         fighter.guardUntil = now + 0.72
+        pose(fighter.character, {"RightShoulder", "LeftShoulder", "Right Shoulder", "Left Shoulder"}, -1.15, 0.16)
         fighter.hit = "Guard up"
         publish()
         return
@@ -51,6 +72,7 @@ function Combat.act(fighter, opponent, action, valid, publish)
     if not attack or now < fighter.attackAt or now < fighter.guardUntil
         or (action == "Special" and not fighter.skill) then return end
     fighter.attackAt = now + attack.recovery
+    pose(fighter.character, {"RightShoulder", "Right Shoulder"}, action == "Light" and 0.55 or 1.35, attack.windup)
     fighter.hit = attack.name .. " winding up"
     effect(fighter.root.Position, colors[action], action == "Light" and 2 or 4)
     publish()
