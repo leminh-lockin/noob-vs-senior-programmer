@@ -1,168 +1,340 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
+local Input = game:GetService("UserInputService")
+local Tween = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
+local StarterGui = game:GetService("StarterGui")
+StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+local Editor = require(script.Parent:WaitForChild("Editor"))
 local channel = ReplicatedStorage:WaitForChild("MatchChannel")
 local state = {phase = "Lobby"}
-
-local ink = Color3.fromRGB(240, 240, 225)
-local panelColor = Color3.fromRGB(24, 31, 45)
-local teal = Color3.fromRGB(130, 242, 196)
-local amber = Color3.fromRGB(255, 182, 105)
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "MatchHud"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
-
-local function frame(name, x, y, width, height)
-    local box = Instance.new("Frame")
-    box.Name = name
-    box.AnchorPoint = Vector2.new(0.5, 0)
-    box.Position = UDim2.new(0.5, x, y, 0)
-    box.Size = UDim2.new(0.92, 0, 0, height)
-    box.BackgroundColor3 = panelColor
-    box.BackgroundTransparency = 0.06
-    box.BorderSizePixel = 0
-    box.Parent = gui
-    local cap = Instance.new("UISizeConstraint")
-    cap.MaxSize = Vector2.new(width, height)
-    cap.Parent = box
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 10)
-    corner.Parent = box
-    return box
+local palette = {
+    black = Color3.fromRGB(10, 14, 26), panel = Color3.fromRGB(18, 26, 45),
+    tile = Color3.fromRGB(30, 43, 67), ink = Color3.fromRGB(237, 245, 255),
+    mute = Color3.fromRGB(159, 177, 208), teal = Color3.fromRGB(111, 244, 213),
+    orange = Color3.fromRGB(255, 160, 105), purple = Color3.fromRGB(202, 152, 255),
+}
+local function new(class, parent, fields)
+    local instance = Instance.new(class)
+    for key, value in fields do instance[key] = value end
+    instance.Parent = parent
+    return instance
 end
-
-local function text(parent, name, y, height, size, interactive)
-    local item = Instance.new(interactive and "TextButton" or "TextLabel")
-    item.Name = name
-    item.Position = UDim2.new(0, 12, 0, y)
-    item.Size = UDim2.new(1, -24, 0, height)
-    item.BackgroundColor3 = Color3.fromRGB(48, 61, 82)
-    item.BackgroundTransparency = interactive and 0 or 1
-    item.BorderSizePixel = 0
-    item.Font = Enum.Font.GothamMedium
-    item.TextColor3 = ink
-    item.TextSize = size
-    item.TextWrapped = true
-    item.Parent = parent
-    if interactive then
-        local corner = Instance.new("UICorner")
-        corner.Parent = item
-    end
-    return item
+local function square(parent, name, pos, size, color)
+    return new("Frame", parent, {Name = name, Position = pos, Size = size, BackgroundColor3 = color, BorderSizePixel = 0})
 end
-
-local top = frame("Scoreboard", 0, 0.025, 500, 84)
-local title = text(top, "Title", 7, 30, 20)
-title.TextColor3 = teal
-local health = text(top, "Health", 39, 35, 15)
-
-local detail = frame("Quiz", 0, 0.22, 490, 286)
-local prompt = text(detail, "Prompt", 8, 70, 18)
-local options = {}
-local feedback = text(detail, "Feedback", 242, 40, 14)
-feedback.TextColor3 = amber
-
+local function round(object, radius)
+    new("UICorner", object, {CornerRadius = UDim.new(0, radius)})
+end
+local function outlined(object, color, transparency)
+    new("UIStroke", object, {Color = color, Transparency = transparency, Thickness = 1})
+end
+local function label(parent, name, words, pos, size, fontSize, color, align)
+    return new("TextLabel", parent, {
+        Name = name, Text = words, Position = pos, Size = size, BackgroundTransparency = 1,
+        Font = Enum.Font.GothamMedium, TextSize = fontSize, TextColor3 = color,
+        TextXAlignment = align or Enum.TextXAlignment.Left, TextWrapped = true,
+    })
+end
+local function button(parent, name, words, pos, size, accent)
+    local result = new("TextButton", parent, {
+        Name = name, Text = words, Position = pos, Size = size, BackgroundColor3 = accent or palette.tile,
+        BorderSizePixel = 0, TextColor3 = accent and palette.black or palette.ink,
+        Font = Enum.Font.GothamBold, TextSize = 14, TextWrapped = true,
+    })
+    round(result, 8)
+    return result
+end
 local function send(action, value)
     channel:FireServer(action, value, state.roundId)
 end
 
-for index = 1, 4 do
-    local button = text(detail, "Option" .. index, 82 + (index - 1) * 39, 34, 16, true)
-    options[index] = button
-    button.Activated:Connect(function()
-        if state.phase == "Choose" and not state.question then
-            send("Choose", index == 1 and "Easy" or "Medium")
-        elseif state.phase == "Quiz" and not state.answered then
-            send("Answer", index)
-        end
-    end)
+local gui = new("ScreenGui", player:WaitForChild("PlayerGui"), {
+    Name = "DuelHud", ResetOnSpawn = false, DisplayOrder = 4,
+})
+local shell = square(gui, "Shell", UDim2.fromScale(0.5, 0.51), UDim2.fromScale(0.92, 0.9), palette.black)
+shell.AnchorPoint = Vector2.new(0.5, 0.5)
+round(shell, 18)
+outlined(shell, palette.teal, 0.66)
+new("UISizeConstraint", shell, {MaxSize = Vector2.new(1180, 700)})
+local banner = square(shell, "Banner", UDim2.fromOffset(16, 15), UDim2.new(1, -32, 0, 53), palette.panel)
+round(banner, 10)
+local signature = label(banner, "Title", "NOOB VS SENIOR PROGRAMMER", UDim2.fromOffset(15, 0), UDim2.new(0.59, -10, 1, 0), 15, palette.teal)
+signature.Font = Enum.Font.GothamBlack
+local status = label(banner, "Status", "", UDim2.new(0.59, 0, 0, 0), UDim2.new(0.41, -15, 1, 0), 14, palette.mute, Enum.TextXAlignment.Right)
+
+local lobby = square(shell, "Lobby", UDim2.fromOffset(16, 82), UDim2.new(1, -32, 1, -98), palette.panel)
+round(lobby, 14)
+new("UIGradient", lobby, {Color = ColorSequence.new(Color3.fromRGB(36, 54, 82), palette.black), Rotation = 28})
+local title = label(lobby, "Headline", "First to solve.\nLast one standing.", UDim2.fromScale(0.07, 0.15), UDim2.fromScale(0.86, 0.37), 44, palette.ink)
+title.Font = Enum.Font.GothamBlack
+local intro = label(lobby, "Intro", "Race through the same Python problem. Earn Overclock with the first Accepted submission, then take the fight to the arena.",
+    UDim2.fromScale(0.07, 0.53), UDim2.fromScale(0.81, 0.15), 17, palette.mute)
+local queueButton = button(lobby, "Queue", "JOIN DUEL", UDim2.fromScale(0.07, 0.75), UDim2.fromScale(0.4, 0.14), palette.teal)
+local practiceButton = button(lobby, "Practice", "SOLO PRACTICE", UDim2.fromScale(0.5, 0.75), UDim2.fromScale(0.4, 0.14))
+queueButton.Activated:Connect(function() send(state.queued and "Leave" or "Queue") end)
+practiceButton.Activated:Connect(function() send("Practice") end)
+
+local layout = square(shell, "Coding", UDim2.fromOffset(16, 82), UDim2.new(1, -32, 1, -98), palette.black)
+local statement = new("ScrollingFrame", layout, {Name = "Problem", Position = UDim2.fromScale(0, 0),
+    Size = UDim2.new(0.38, -6, 1, -57), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+    ScrollBarThickness = 4, BackgroundColor3 = palette.panel, BorderSizePixel = 0})
+round(statement, 10)
+new("UIPadding", statement, {PaddingLeft = UDim.new(0, 13), PaddingRight = UDim.new(0, 13), PaddingTop = UDim.new(0, 10)})
+new("UIListLayout", statement, {Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder})
+local fields = {}
+for index, name in {"ProblemTitle", "Statement", "Input", "Output", "Sample"} do
+    local node = label(statement, name, "", UDim2.new(), UDim2.new(1, 0, 0, 18), index == 1 and 21 or 15, index == 1 and palette.teal or palette.ink)
+    node.LayoutOrder = index
+    node.AutomaticSize = Enum.AutomaticSize.Y
+    fields[index] = node
 end
 
-local attacks = frame("Combat", 0, 1, 460, 108)
-attacks.AnchorPoint = Vector2.new(0.5, 1)
-attacks.Position = UDim2.new(0.5, 0, 1, -16)
-local hint = text(attacks, "CombatHint", 4, 37, 14)
-local basic = text(attacks, "Basic", 48, 46, 16, true)
-basic.Size = UDim2.new(0.5, -18, 0, 46)
-basic.Text = "Slap  [F]"
-local special = text(attacks, "Special", 48, 46, 16, true)
-special.Position = UDim2.new(0.5, 6, 0, 48)
-special.Size = basic.Size
-
-basic.Activated:Connect(function()
-    send("Basic")
-end)
-special.Activated:Connect(function()
-    if state.skill then
-        send("Special")
+local workspacePanel = square(layout, "EditorPanel", UDim2.fromScale(0.38, 0), UDim2.new(0.62, 0, 1, -57), palette.panel)
+round(workspacePanel, 10)
+label(workspacePanel, "File", "solution.py", UDim2.fromOffset(12, 1), UDim2.new(1, -24, 0, 29), 13, palette.purple)
+local scrolling = new("ScrollingFrame", workspacePanel, {
+    Name = "Source", Position = UDim2.fromOffset(5, 30), Size = UDim2.new(1, -10, 1, -35),
+    CanvasSize = UDim2.new(), ScrollBarThickness = 5, BackgroundColor3 = palette.black, BorderSizePixel = 0,
+})
+local lineNumbers = label(scrolling, "Lines", "", UDim2.fromOffset(4, 7), UDim2.fromOffset(34, 30), 15, palette.mute, Enum.TextXAlignment.Right)
+lineNumbers.Font = Enum.Font.Code
+lineNumbers.TextYAlignment = Enum.TextYAlignment.Top
+local markup = label(scrolling, "Highlight", "", UDim2.fromOffset(46, 7), UDim2.fromOffset(400, 30), 15, palette.ink)
+markup.RichText, markup.TextWrapped, markup.Font = true, false, Enum.Font.Code
+markup.TextYAlignment = Enum.TextYAlignment.Top
+local source = new("TextBox", scrolling, {
+    Name = "Code", Position = markup.Position, Size = markup.Size, Text = "",
+    MultiLine = true, ClearTextOnFocus = false, BackgroundTransparency = 1, TextTransparency = 1,
+    Font = Enum.Font.Code, TextColor3 = palette.ink, TextSize = 15,
+    TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+    TextWrapped = false, ZIndex = 2,
+})
+local changedByEditor = false
+local previous = ""
+local function updateSource()
+    if changedByEditor then return end
+    local text = source.Text
+    if #text > 6000 then
+        text = text:sub(1, 6000)
+        changedByEditor = true
+        source.Text = text
+        changedByEditor = false
     end
-end)
-UserInputService.InputBegan:Connect(function(input, processed)
-    if processed or state.phase ~= "Combat" then
-        return
-    end
-    if input.KeyCode == Enum.KeyCode.F then
-        send("Basic")
-    elseif input.KeyCode == Enum.KeyCode.Q and state.skill then
-        send("Special")
-    end
-end)
-
-local function render()
-    local phase = state.phase
-    local question = state.question
-    detail.Visible = phase == "Choose" or phase == "Quiz"
-    attacks.Visible = phase == "Combat"
-    for index, button in options do
-        button.Visible = false
-        if phase == "Choose" and not question and index <= 2 then
-            button.Visible = true
-            button.Text = index == 1 and "Easy / Double Slap" or "Medium / Divide by Two"
-        elseif phase == "Quiz" and question and not state.answered then
-            button.Visible = true
-            button.Text = question.choices[index]
+    local cursor = source.CursorPosition
+    if source:IsFocused() and cursor > 1 and #text == #previous + 1 and text:sub(cursor - 1, cursor - 1) == "\n" then
+        local line = text:sub(1, cursor - 2):match("[^\n]*$") or ""
+        local indent = line:match("^%s*") or ""
+        if line:match(":%s*$") then indent ..= "    " end
+        if #indent > 0 then
+            text = text:sub(1, cursor - 1) .. indent .. text:sub(cursor)
+            changedByEditor = true
+            source.Text = text
+            source.CursorPosition = cursor + #indent
+            changedByEditor = false
         end
     end
-    if phase == "Choose" then
-        prompt.Text = question and "Waiting for your opponent..." or "Pick a question"
-    elseif phase == "Quiz" then
-        prompt.Text = question and question.prompt or "Waiting for a question..."
+    previous = text
+    markup.Text = Editor.highlight(text)
+    local lines, widest = {}, 0
+    for index, line in text:split("\n") do
+        lines[index] = tostring(index)
+        widest = math.max(widest, #line)
     end
+    local height = math.max(scrolling.AbsoluteSize.Y - 12, #lines * 18 + 16)
+    local width = math.max(scrolling.AbsoluteSize.X - 60, widest * 10 + 12)
+    markup.Size = UDim2.fromOffset(width, height)
+    source.Size = markup.Size
+    lineNumbers.Size = UDim2.fromOffset(34, height)
+    lineNumbers.Text = table.concat(lines, "\n")
+    scrolling.CanvasSize = UDim2.fromOffset(width + 57, height + 12)
+end
+source:GetPropertyChangedSignal("Text"):Connect(updateSource)
+scrolling:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateSource)
 
-    local quizMessage = ""
-    if phase == "Quiz" and state.answered then
-        quizMessage = (state.skill and ("Unlocked " .. state.skill .. ". ") or "Incorrect. ") .. state.feedback
-    elseif phase == "Choose" and not question then
-        quizMessage = "Easy is selected when the timer runs out."
+local controls = square(layout, "Controls", UDim2.new(0, 0, 1, -46), UDim2.new(1, 0, 0, 46), palette.black)
+local verdict = label(controls, "Verdict", "", UDim2.fromScale(0, 0), UDim2.new(0.38, -8, 1, 0), 14, palette.mute)
+local samples = button(controls, "Samples", "RUN SAMPLES", UDim2.fromScale(0.39, 0), UDim2.new(0.18, -3, 1, 0))
+local submit = button(controls, "Submit", "SUBMIT", UDim2.fromScale(0.58, 0), UDim2.new(0.17, -3, 1, 0), palette.teal)
+local toggle = button(controls, "Toggle", "PROBLEM", UDim2.fromScale(0.76, 0), UDim2.new(0.11, -3, 1, 0))
+local leave = button(controls, "Leave", "EXIT", UDim2.fromScale(0.88, 0), UDim2.fromScale(0.12, 1))
+local compact, showProblem = false, false
+local function resize()
+    compact = shell.AbsoluteSize.X < 760
+    statement.Visible = not compact or showProblem
+    workspacePanel.Visible = not compact or not showProblem
+    statement.Size = UDim2.new(compact and 1 or 0.38, compact and 0 or -6, 1, -57)
+    workspacePanel.Position = UDim2.fromScale(compact and 0 or 0.38, 0)
+    workspacePanel.Size = UDim2.new(compact and 1 or 0.62, 0, 1, -57)
+    toggle.Visible = compact
+    toggle.Text = showProblem and "CODE" or "PROBLEM"
+    title.TextSize = compact and 31 or 44
+    intro.TextSize = compact and 14 or 17
+end
+shell:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+toggle.Activated:Connect(function() showProblem = not showProblem resize() end)
+samples.Activated:Connect(function() send("Samples", source.Text) end)
+submit.Activated:Connect(function() send("Submit", source.Text) end)
+leave.Activated:Connect(function() send(state.solved and "Practice" or "Leave") end)
+
+local fight = square(gui, "FightHud", UDim2.fromScale(0.5, 0.055), UDim2.new(0.9, 0, 0, 101), palette.black)
+fight.AnchorPoint = Vector2.new(0.5, 0)
+round(fight, 12)
+outlined(fight, palette.teal, 0.55)
+new("UISizeConstraint", fight, {MaxSize = Vector2.new(760, 101)})
+local headline = label(fight, "Match", "", UDim2.fromOffset(12, 5), UDim2.new(1, -24, 0, 29), 16, palette.ink, Enum.TextXAlignment.Center)
+local function meter(name, x, color)
+    local track = square(fight, name, UDim2.new(x, 0, 0, 57), UDim2.new(0.4, 0, 0, 10), palette.tile)
+    round(track, 6)
+    local fill = square(track, "Health", UDim2.new(), UDim2.fromScale(1, 1), color)
+    round(fill, 6)
+    local text = label(fight, name .. "Label", "", UDim2.new(x, 0, 0, 34), UDim2.new(0.4, 0, 0, 20), 13, color)
+    return fill, text
+end
+local myBar, myHp = meter("Player", 0.035, palette.teal)
+local enemyBar, enemyHp = meter("Rival", 0.565, palette.orange)
+local event = label(fight, "Event", "", UDim2.fromOffset(8, 70), UDim2.new(1, -16, 0, 26), 13, palette.purple, Enum.TextXAlignment.Center)
+
+local actions = square(gui, "Actions", UDim2.fromScale(0.5, 0.965), UDim2.new(0.93, 0, 0, 64), palette.black)
+actions.AnchorPoint = Vector2.new(0.5, 1)
+round(actions, 12)
+new("UISizeConstraint", actions, {MaxSize = Vector2.new(770, 64)})
+local special
+for index, action in {"Light", "Heavy", "Dash", "Block", "Special"} do
+    local texts = {Light = "STRIKE [F]", Heavy = "HEAVY [R]", Dash = "DASH [E]", Block = "BLOCK [G]", Special = "OVERCLOCK [Q]"}
+    local control = button(actions, action, texts[action], UDim2.new((index - 1) / 5, 4, 0, 6), UDim2.new(0.2, -8, 0, 52), action == "Special" and palette.purple or nil)
+    control.Activated:Connect(function() send(action) end)
+    if action == "Special" then special = control end
+end
+local keys = {F = "Light", R = "Heavy", E = "Dash", G = "Block", Q = "Special"}
+Input.InputBegan:Connect(function(input, processed)
+    local action = keys[input.KeyCode.Name]
+    if not processed and action and state.phase == "Combat" then send(action) end
+end)
+
+local outcome = square(gui, "Outcome", UDim2.fromScale(0.5, 0.5), UDim2.new(0.87, 0, 0, 207), palette.panel)
+outcome.AnchorPoint = Vector2.new(0.5, 0.5)
+round(outcome, 14)
+outlined(outcome, palette.purple, 0.45)
+new("UISizeConstraint", outcome, {MaxSize = Vector2.new(530, 207)})
+local resultTitle = label(outcome, "Winner", "", UDim2.fromOffset(16, 7), UDim2.new(1, -32, 0, 55), 25, palette.ink, Enum.TextXAlignment.Center)
+local stats = label(outcome, "Stats", "", UDim2.fromOffset(16, 65), UDim2.new(1, -32, 0, 76), 15, palette.mute, Enum.TextXAlignment.Center)
+local rematch = button(outcome, "Rematch", "QUEUE REMATCH", UDim2.new(0.14, 0, 0, 150), UDim2.new(0.72, 0, 0, 42), palette.teal)
+rematch.Activated:Connect(function() send("Queue") rematch.Text = "QUEUED" end)
+
+local motion = true
+local motionButton = button(banner, "Motion", "FX ON", UDim2.new(0.52, -25, 0, 12), UDim2.fromOffset(58, 28))
+status.Position = UDim2.new(0.62, 0, 0, 0)
+status.Size = UDim2.new(0.38, -15, 1, 0)
+signature.Size = UDim2.new(0.48, -12, 1, 0)
+motionButton.Activated:Connect(function()
+    motion = not motion
+    motionButton.Text = motion and "FX ON" or "FX OFF"
+end)
+local flash = square(gui, "ImpactFlash", UDim2.new(), UDim2.fromScale(1, 1), palette.purple)
+flash.BackgroundTransparency = 1
+flash.ZIndex = 0
+local impact = new("Sound", gui, {SoundId = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 0.23})
+local transition = 0
+local function fightIntro()
+    if not motion or not workspace.CurrentCamera or not player.Character then return end
+    local root = player.Character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local camera = workspace.CurrentCamera
+    local eye = root.Position
+    local target = eye + root.CFrame.LookVector * 12
+    transition += 1
+    local current = transition
+    camera.CameraType = Enum.CameraType.Scriptable
+    camera.CFrame = CFrame.lookAt(eye + Vector3.new(0, 29, 15), target)
+    local movement = Tween:Create(camera, TweenInfo.new(0.72, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        CFrame = CFrame.lookAt(eye - root.CFrame.LookVector * 9 + Vector3.new(0, 7, 0), target),
+    })
+    movement.Completed:Once(function()
+        if current == transition then camera.CameraType = Enum.CameraType.Custom end
+    end)
+    movement:Play()
+end
+local function render(old)
+    local phase = state.phase
+    if phase == "Combat" and old.phase ~= phase then
+        player.CameraMinZoomDistance = 10
+        task.defer(fightIntro)
+    elseif phase == "Combat" and old.hp and state.hp < old.hp then
+        impact:Play()
+        if motion then
+            flash.BackgroundTransparency = 0.87
+            Tween:Create(flash, TweenInfo.new(0.35), {BackgroundTransparency = 1}):Play()
+        end
     end
-    feedback.Text = quizMessage
-    health.Text = phase == "Lobby" and "Waiting for two players" or string.format(
-        "You  %d HP     /     %s  %d HP", state.hp, state.opponent, state.enemyHp)
-    hint.Text = state.hit or "Move close to land a hit."
-    special.Text = state.skill and (state.skill .. "  [Q]") or "No special available"
-    special.TextColor3 = state.skill and teal or Color3.fromRGB(155, 161, 175)
-    special.Active = state.skill ~= nil
+    if phase == "Lobby" then player.CameraMinZoomDistance = 0.5 end
+    local coding = phase == "Code" or phase == "Practice" or phase == "Judging"
+    shell.Visible = coding or phase == "Lobby"
+    lobby.Visible, layout.Visible = phase == "Lobby", coding
+    fight.Visible = phase == "Combat" or phase == "Round" or phase == "Result"
+    actions.Visible = phase == "Combat"
+    outcome.Visible = phase == "Round" or phase == "Result"
+    queueButton.Text = state.queued and "LEAVE QUEUE" or "JOIN DUEL"
+    if state.problem and (old.roundId ~= state.roundId or not old.problem) then
+        local problem = state.problem
+        source.Text = problem.starter
+        fields[1].Text = problem.name .. " / " .. problem.level
+        fields[2].Text = problem.statement
+        fields[3].Text = "INPUT\n" .. problem.input
+        fields[4].Text = "OUTPUT\n" .. problem.output
+        fields[5].Text = "SAMPLE INPUT\n" .. problem.exampleIn .. "\n\nSAMPLE OUTPUT\n" .. problem.exampleOut
+        showProblem = true
+        resize()
+        updateSource()
+    end
+    local running = state.verdict == "Judging..."
+    verdict.Text = (state.verdict or "PYTHON 3") .. (state.detail and "\n" .. state.detail or "")
+    verdict.TextColor3 = state.solved and palette.teal or palette.mute
+    samples.Visible = coding and phase ~= "Judging" and not running
+    submit.Visible = samples.Visible and not state.solved
+    leave.Visible = phase == "Practice"
+    leave.Text = state.solved and "NEXT" or "EXIT"
+    if fight.Visible then
+        local function updateBar(bar, value)
+            Tween:Create(bar, TweenInfo.new(0.18), {Size = UDim2.fromScale(value / 100, 1)}):Play()
+        end
+        updateBar(myBar, state.hp)
+        updateBar(enemyBar, state.enemyHp)
+        myHp.Text = "YOU   " .. state.hp .. " HP  /  " .. state.wins .. " W"
+        enemyHp.Text = state.opponent .. "   " .. state.enemyHp .. " HP  /  " .. state.enemyWins .. " W"
+        event.Text = state.hit or (state.first and ("First AC  /  " .. state.first) or "Base kits only")
+        special.Text = state.skill and "OVERCLOCK [Q]" or "OVERCLOCK LOCKED"
+        special.BackgroundTransparency = state.skill and 0 or 0.6
+        resultTitle.Text = state.result or ""
+        stats.Text = string.format("First AC: %s\n%d submissions   /   %d damage",
+            state.first and string.format("%s in %.1fs", state.first, state.firstTime) or "No solve",
+            state.attempts, state.damage)
+        rematch.Visible = phase == "Result"
+        if old.phase ~= phase then rematch.Text = "QUEUE REMATCH" end
+    end
 end
 
 RunService.Heartbeat:Connect(function()
-    if state.phase == "Lobby" then
-        title.Text = "Noob vs Senior Programmer"
-    elseif state.phase == "Result" then
-        title.Text = state.result
+    local phase = state.phase
+    local remaining = state.deadline and math.max(0, math.ceil(state.deadline - workspace:GetServerTimeNow()))
+    if phase == "Lobby" then
+        status.Text = state.queued and "WAITING FOR A RIVAL" or "1V1  /  PYTHON"
+    elseif phase == "Practice" then
+        status.Text = "SOLO PRACTICE"
+    elseif phase == "Code" or phase == "Judging" then
+        status.Text = string.format("ROUND %d   /   %ds%s", state.round, remaining, state.enemySolved and "   /   RIVAL AC" or "")
     else
-        local seconds = math.max(0, math.ceil(state.deadline - workspace:GetServerTimeNow()))
-        title.Text = string.format("%s  /  R%d  /  %s  /  %ds", state.map, state.round, state.phase, seconds)
+        headline.Text = string.format("%s  /  R%d  /  %s", state.map, state.round,
+            phase == "Combat" and (remaining .. "s") or phase)
     end
 end)
-
 channel.OnClientEvent:Connect(function(snapshot)
+    local old = state
     state = snapshot
-    render()
+    render(old)
 end)
-render()
+resize()
+render({})
 channel:FireServer("Sync")

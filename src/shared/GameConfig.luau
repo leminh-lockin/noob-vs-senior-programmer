@@ -1,14 +1,15 @@
-local GameConfig = {
+return {
     STARTING_HP = 100,
-    CHOOSE_SECONDS = 10,
-    QUIZ_SECONDS = 25,
-    COMBAT_SECONDS = 45,
-    MAX_ROUNDS = 5,
-    RESULT_SECONDS = 8,
-    SKILLS = {
-        Easy = {name = "Double Slap", damage = 15, range = 12, color = Color3.fromRGB(80, 230, 165)},
-        Medium = {name = "Divide by Two", damage = 28, range = 16, color = Color3.fromRGB(255, 160, 85)},
+    CODE_SECONDS = 100,
+    GRACE_SECONDS = 12,
+    SETTLE_SECONDS = 11,
+    COMBAT_SECONDS = 38,
+    ROUND_SECONDS = 5,
+    MAX_ROUNDS = 3,
+    RESULTS_SECONDS = 12,
+    ATTACKS = {
+        Light = {name = "Quick Strike", damage = 9, range = 8, recovery = 0.45, windup = 0.07},
+        Heavy = {name = "Breaker", damage = 19, range = 11, recovery = 1.15, windup = 0.32},
+        Special = {name = "Overclock", damage = 30, range = 15, recovery = 1.45, windup = 0.45},
     },
 }
-
-return GameConfig

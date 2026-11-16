@@ -24,6 +24,12 @@
                                                                        "$path":  "src/character",
                                                                        "$className":  "StarterCharacterScripts"
                                                                    }
-                                   }
+                                   },
+                 "HttpService":  {
+                                     "$properties":  {
+                                                         "HttpEnabled":  true
+                                                     },
+                                     "$className":  "HttpService"
+                                 }
              }
 }

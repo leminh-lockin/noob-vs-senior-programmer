@@ -1,34 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="315" viewBox="0 0 900 315" role="img" aria-labelledby="title description">
-  <title id="title">Noob vs Senior Programmer match architecture</title>
-  <desc id="description">Both player HUDs exchange actions and snapshots with the match controller, which uses the server-only question bank and applies combat damage.</desc>
-  <defs>
-    <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto-start-reverse">
-      <path d="M0 0L8 3L0 6Z" fill="#8be2bf"/>
-    </marker>
-  </defs>
-  <rect width="900" height="315" rx="16" fill="#172031"/>
-  <g fill="#26364c" stroke="#546982">
-    <rect x="24" y="46" width="170" height="66" rx="9"/>
-    <rect x="24" y="162" width="170" height="66" rx="9"/>
-    <rect x="331" y="69" width="250" height="140" rx="9"/>
-    <rect x="702" y="46" width="174" height="66" rx="9"/>
-    <rect x="702" y="162" width="174" height="66" rx="9"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="330" viewBox="0 0 920 330" role="img" aria-label="Two Roblox clients talk to the match server. The match server calls the Python judge and runs combat.">
+  <defs><marker id="a" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto-start-reverse"><path d="M0 0L8 3L0 6Z" fill="#6ff4d5"/></marker></defs>
+  <rect width="920" height="330" rx="18" fill="#10172a"/>
+  <g fill="#202d46" stroke="#48617b">
+    <rect x="29" y="49" width="179" height="70" rx="10"/>
+    <rect x="29" y="170" width="179" height="70" rx="10"/>
+    <rect x="341" y="70" width="231" height="151" rx="10"/>
+    <rect x="697" y="49" width="194" height="70" rx="10"/>
+    <rect x="697" y="170" width="194" height="70" rx="10"/>
   </g>
-  <g fill="none" stroke="#8be2bf" stroke-width="2" marker-start="url(#arrow)" marker-end="url(#arrow)">
-    <path d="M201 79H318"/>
-    <path d="M201 195H318"/>
-    <path d="M592 79H690"/>
-    <path d="M592 195H690"/>
+  <g fill="none" stroke="#6ff4d5" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)">
+    <path d="M218 85h111"/><path d="M218 205h111"/><path d="M583 85h102"/><path d="M583 205h102"/>
   </g>
-  <g fill="#f2f1e5" font-family="Arial,sans-serif" font-size="17" text-anchor="middle">
-    <text x="109" y="85">Player 1 HUD</text>
-    <text x="109" y="201">Player 2 HUD</text>
-    <text x="456" y="122" font-weight="bold">Match controller</text>
-    <text x="456" y="152">Round timers, skills, HP</text>
-    <text x="456" y="178">and winner</text>
-    <text x="789" y="75">Quiz and</text>
-    <text x="789" y="96">question bank</text>
-    <text x="789" y="201">Combat and arena</text>
-    <text x="450" y="277" fill="#a7c9d9">MatchChannel sends player actions to the server and returns each player's view of the match.</text>
+  <g font-family="Arial,sans-serif" fill="#eaf7ff" text-anchor="middle" font-size="17">
+    <text x="118" y="91">Player 1 editor + HUD</text><text x="118" y="211">Player 2 editor + HUD</text>
+    <text x="456" y="125" font-weight="bold">Roblox match server</text><text x="456" y="154">Submission timestamps,</text><text x="456" y="180">rounds, HP, and results</text>
+    <text x="794" y="79">Local Python judge</text><text x="794" y="101">Samples + hidden tests</text>
+    <text x="794" y="201">Arena and combat</text><text x="794" y="223">Dash, block, attacks</text>
+    <text x="460" y="291" fill="#aebbd5">Players exchange actions and snapshots. Only the match server requests verdicts.</text>
   </g>
 </svg>

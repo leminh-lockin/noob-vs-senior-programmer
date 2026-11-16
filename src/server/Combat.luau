@@ -1,60 +1,104 @@
 local Debris = game:GetService("Debris")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Config = require(ReplicatedStorage.Shared.GameConfig)
+local Config = require(game.ReplicatedStorage.Shared.GameConfig)
 local Combat = {}
+local colors = {
+    Light = Color3.fromRGB(127, 255, 233),
+    Heavy = Color3.fromRGB(255, 121, 85),
+    Special = Color3.fromRGB(207, 126, 255),
+}
 
-local BASIC_ATTACK = {name = "Slap", damage = 10, range = 9, color = Color3.fromRGB(230, 223, 195)}
-local ATTACK_DELAY = 0.65
-
-local function flash(origin, target, color)
-    local effect = Instance.new("Part")
-    effect.Name = "Hit"
-    effect.Anchored = true
-    effect.CanCollide = false
-    effect.CanQuery = false
-    effect.CanTouch = false
-    effect.Material = Enum.Material.Neon
-    effect.Color = color
-    effect.Size = Vector3.new(0.35, 0.35, (target - origin).Magnitude)
-    effect.CFrame = CFrame.lookAt((origin + target) / 2, target)
-    effect.Parent = workspace
-    Debris:AddItem(effect, 0.15)
+local function effect(position, color, size)
+    local ring = Instance.new("Part")
+    ring.Name = "Impact"
+    ring.Shape = Enum.PartType.Ball
+    ring.Size = Vector3.one * size
+    ring.CFrame = CFrame.new(position)
+    ring.Material = Enum.Material.Neon
+    ring.Color = color
+    ring.Transparency = 0.36
+    ring.Anchored = true
+    ring.CanCollide = false
+    ring.CanTouch = false
+    ring.CanQuery = false
+    ring.Parent = workspace
+    game:GetService("TweenService"):Create(ring, TweenInfo.new(0.24), {
+        Size = ring.Size * 1.85, Transparency = 1,
+    }):Play()
+    Debris:AddItem(ring, 0.25)
 end
 
-function Combat.attack(attacker, defender, action, now)
-    local attack = BASIC_ATTACK
-    if action == "Special" then
-        attack = Config.SKILLS[attacker.skill]
-        if not attack then
-            return
+local function pose(character, jointNames, angle, windup)
+    for _, jointName in jointNames do
+        local joint = character:FindFirstChild(jointName, true)
+        if joint and joint:IsA("Motor6D") then
+            local original = joint.C0
+            local jointTween = game:GetService("TweenService")
+            jointTween:Create(joint, TweenInfo.new(windup), {C0 = original * CFrame.Angles(angle, 0, 0)}):Play()
+            task.delay(windup, function()
+                if joint.Parent then
+                    jointTween:Create(joint, TweenInfo.new(0.12), {
+                        C0 = original * CFrame.Angles(-angle * 0.35, 0, 0),
+                    }):Play()
+                    task.delay(0.12, function()
+                        if joint.Parent then jointTween:Create(joint, TweenInfo.new(0.14), {C0 = original}):Play() end
+                    end)
+                end
+            end)
         end
     end
-    if now < attacker.nextAttack or not attacker.root.Parent or not defender.root.Parent then
+end
+function Combat.act(fighter, opponent, action, valid, publish)
+    local now = workspace:GetServerTimeNow()
+    if action == "Dash" then
+        if now < fighter.dashAt or now < fighter.attackAt then return end
+        fighter.dashAt = now + 2
+        fighter.evadeUntil = now + 0.28
+        local direction = fighter.humanoid.MoveDirection
+        if direction.Magnitude < 0.1 then direction = fighter.root.CFrame.LookVector end
+        fighter.root:ApplyImpulse(direction * fighter.root.AssemblyMass * 38)
+        effect(fighter.root.Position, colors.Light, 2)
+        return
+    elseif action == "Block" then
+        if now < fighter.blockAt or now < fighter.attackAt then return end
+        fighter.blockAt = now + 1.55
+        fighter.guardUntil = now + 0.72
+        pose(fighter.character, {"RightShoulder", "LeftShoulder", "Right Shoulder", "Left Shoulder"}, -1.15, 0.16)
+        fighter.hit = "Guard up"
+        publish()
         return
     end
 
-    local origin = attacker.root.Position
-    local target = defender.root.Position
-    local offset = target - origin
-    attacker.nextAttack = now + ATTACK_DELAY
-    if offset.Magnitude > attack.range then
-        return "Out of range"
-    end
-
-    local ray = RaycastParams.new()
-    ray.FilterType = Enum.RaycastFilterType.Exclude
-    ray.FilterDescendantsInstances = {attacker.character, defender.character}
-    if workspace:Raycast(origin, offset, ray) then
-        return "Blocked"
-    end
-
-    if action == "Special" then
-        attacker.skill = nil
-    end
-    defender.humanoid:TakeDamage(attack.damage)
-    flash(origin, target, attack.color)
-    return attack.name .. " hit for " .. attack.damage
+    local attack = Config.ATTACKS[action]
+    if not attack or now < fighter.attackAt or now < fighter.guardUntil
+        or (action == "Special" and not fighter.skill) then return end
+    fighter.attackAt = now + attack.recovery
+    pose(fighter.character, {"RightShoulder", "Right Shoulder"}, action == "Light" and 0.55 or 1.35, attack.windup)
+    fighter.hit = attack.name .. " winding up"
+    effect(fighter.root.Position, colors[action], action == "Light" and 2 or 4)
+    publish()
+    task.delay(attack.windup, function()
+        if not valid() or opponent.hp <= 0 or fighter.hp <= 0 then return end
+        local delta = opponent.root.Position - fighter.root.Position
+        local obstruction = RaycastParams.new()
+        obstruction.FilterType = Enum.RaycastFilterType.Exclude
+        obstruction.FilterDescendantsInstances = {fighter.character, opponent.character}
+        local instant = workspace:GetServerTimeNow()
+        if delta.Magnitude > attack.range or workspace:Raycast(fighter.root.Position, delta, obstruction) then
+            fighter.hit = "Out of reach"
+        elseif instant < opponent.evadeUntil then
+            fighter.hit = "Dodged"
+        else
+            local guarded = instant < opponent.guardUntil
+            local damage = guarded and math.ceil(attack.damage * 0.24) or attack.damage
+            opponent.hp = math.max(0, opponent.hp - damage)
+            if action == "Special" then fighter.skill = false end
+            fighter.damage += damage
+            fighter.hit = guarded and "Blocked / " .. damage or attack.name .. " / " .. damage
+            opponent.hit = guarded and "Guard absorbed the hit" or "Hit for " .. damage
+            effect(opponent.root.Position, colors[action], guarded and 3 or 5)
+        end
+        publish()
+    end)
 end
 
 return Combat
