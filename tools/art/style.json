@@ -1,0 +1,11 @@
+{
+  "name": "Factory Cartridge",
+  "prompt_prefix": "1990s industrial arcade cabinet hardware, graphic screenprinted enamel, low detail bold ink contour, warm ivory and amber on charcoal brown, red oxide accents, worn dry-ink stipple, hard bevels, orthographic game asset, high silhouette clarity",
+  "negative_prompt": "blue, purple, gradients, glass, gloss, letters, numbers, typography, logo, watermark, hands, limbs, noise clutter, soft shadows, blur, skewed perspective",
+  "model": "v1-5-pruned-emaonly-fp16.safetensors",
+  "lora": null,
+  "palette": ["#251A15", "#3C2921", "#F7E5BD", "#F5A623", "#AD3325"],
+  "font": "Bangers for titles, Roboto for labels, RobotoMono for code",
+  "outline": "Near-black ink, visible squared beveled corners, strong silhouette",
+  "shadow": "Dark offset shadow below the face, no blur"
+}
