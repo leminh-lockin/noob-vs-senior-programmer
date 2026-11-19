@@ -90,6 +90,7 @@ local function startRound(duel, round)
         fighter.verdict, fighter.detail, fighter.hit = nil, nil, nil
         fighter.runAt, fighter.attackAt, fighter.dashAt = 0, 0, 0
         fighter.blockAt, fighter.guardUntil, fighter.evadeUntil = 0, 0, 0
+        fighter.parryUntil, fighter.counterUntil, fighter.comboUntil, fighter.combo = 0, 0, 0, 0
         fighter.root.Anchored = true
         Arena.place(duel.map, fighter.character, fighter.slot, true)
     end
