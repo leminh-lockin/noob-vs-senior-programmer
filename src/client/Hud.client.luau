@@ -7,6 +7,7 @@ local Tween = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local StarterGui = game:GetService("StarterGui")
 StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, false)
 local Editor = require(script.Parent:WaitForChild("Editor"))
 local Skin = require(script.Parent:WaitForChild("CabinetSkin"))
 local channel = ReplicatedStorage:WaitForChild("MatchChannel")
