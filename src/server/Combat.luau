@@ -2,9 +2,9 @@ local Debris = game:GetService("Debris")
 local Config = require(game.ReplicatedStorage.Shared.GameConfig)
 local Combat = {}
 local colors = {
-    Light = Color3.fromRGB(127, 255, 233),
-    Heavy = Color3.fromRGB(255, 121, 85),
-    Special = Color3.fromRGB(207, 126, 255),
+    Light = Color3.fromRGB(247, 229, 189),
+    Heavy = Color3.fromRGB(228, 78, 49),
+    Special = Color3.fromRGB(245, 166, 35),
 }
 
 local function effect(position, color, size)
@@ -62,6 +62,7 @@ function Combat.act(fighter, opponent, action, valid, publish)
         if now < fighter.blockAt or now < fighter.attackAt then return end
         fighter.blockAt = now + 1.55
         fighter.guardUntil = now + 0.72
+        fighter.parryUntil = now + 0.18
         pose(fighter.character, {"RightShoulder", "LeftShoulder", "Right Shoulder", "Left Shoulder"}, -1.15, 0.16)
         fighter.hit = "Guard up"
         publish()
@@ -85,15 +86,36 @@ function Combat.act(fighter, opponent, action, valid, publish)
         local instant = workspace:GetServerTimeNow()
         if delta.Magnitude > attack.range or workspace:Raycast(fighter.root.Position, delta, obstruction) then
             fighter.hit = "Out of reach"
+            fighter.combo = 0
         elseif instant < opponent.evadeUntil then
             fighter.hit = "Dodged"
+            fighter.combo = 0
+        elseif instant < opponent.parryUntil then
+            fighter.attackAt = math.max(fighter.attackAt, instant + 0.55)
+            fighter.hit = "Perfect guard"
+            fighter.combo = 0
+            opponent.guardUntil, opponent.parryUntil = 0, 0
+            opponent.counterUntil = instant + 2
+            opponent.hit = "COUNTER READY / NEXT HIT +8"
+            effect(opponent.root.Position, Color3.fromRGB(255, 223, 161), 5)
         else
             local guarded = instant < opponent.guardUntil
-            local damage = guarded and math.ceil(attack.damage * 0.24) or attack.damage
+            local counter = instant < fighter.counterUntil and not guarded
+            if guarded then
+                fighter.combo = 0
+            else
+                fighter.combo = instant <= fighter.comboUntil and math.min(3, fighter.combo + 1) or 1
+                fighter.comboUntil = instant + 2.1
+            end
+            local damage = guarded and math.ceil(attack.damage * 0.24)
+                or attack.damage + math.max(0, (fighter.combo - 1) * 2) + (counter and 8 or 0)
+            if counter then fighter.counterUntil = 0 end
             opponent.hp = math.max(0, opponent.hp - damage)
             if action == "Special" then fighter.skill = false end
             fighter.damage += damage
-            fighter.hit = guarded and "Blocked / " .. damage or attack.name .. " / " .. damage
+            fighter.hit = guarded and "Blocked / " .. damage
+                or (counter and "COUNTER" or attack.name) .. " / " .. damage
+                    .. (fighter.combo > 1 and " / x" .. fighter.combo or "")
             opponent.hit = guarded and "Guard absorbed the hit" or "Hit for " .. damage
             effect(opponent.root.Position, colors[action], guarded and 3 or 5)
         end
