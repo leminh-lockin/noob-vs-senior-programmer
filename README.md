@@ -45,7 +45,7 @@ Install Git, Node.js 20 or newer, [Roblox Studio](https://create.roblox.com/docs
 | Block | G |
 | Overclock | Q |
 
-The on-screen buttons also work. The FX switch reduces camera and flash effects.
+The on-screen buttons also work. Attacks have distinct windups, light strikes alternate arms, and fighters lean, recoil, and fall on a knockout. The FX switch reduces camera and flash effects.
 
 ## Example
 
@@ -82,4 +82,4 @@ The local Factory Cartridge workflow, asset catalog, and upload placeholders are
 
 ## Demo
 
-[Code Duel preview and downloads](https://github.com/leminh-lockin/noob-vs-senior-programmer/releases/tag/v0.3.0-preview).
+[Code Duel preview and downloads](https://github.com/leminh-lockin/noob-vs-senior-programmer/releases/tag/v0.3.1-preview).

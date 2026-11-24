@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.GameConfig)
 local Arena = require(script.Parent.Arena)
 local Combat = require(script.Parent.Combat)
+local Motion = require(script.Parent.Motion)
 local Judge = require(script.Parent.Judge)
 local Bot = require(script.Parent.Bot)
 local Problems = require(script.Parent.Problems)
@@ -85,6 +86,8 @@ local function startRound(duel, round)
     duel.problem = Problems[problemIndex]
     duel.first, duel.firstTime, duel.result = nil, nil, nil
     for _, fighter in duel.fighters do
+        Motion.reset(fighter.character)
+        fighter.leftStrike = false
         fighter.hp = Config.STARTING_HP
         fighter.skill, fighter.solved, fighter.pending = false, nil, nil
         fighter.verdict, fighter.detail, fighter.hit = nil, nil, nil
@@ -171,6 +174,7 @@ local function run(duel)
         if not fighter.player then
             fighter.character:Destroy()
         elseif not departed(fighter) then
+            Motion.reset(fighter.character)
             fighter.root.Anchored = false
             fighter.character:PivotTo(lobby.CFrame + Vector3.new(0, 4, 0))
         end
