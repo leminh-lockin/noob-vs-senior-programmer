@@ -6,7 +6,8 @@ local Combat = require(script.Parent.Combat)
 local Quiz = require(script.Parent.Quiz)
 local Config = require(ReplicatedStorage.Shared.GameConfig)
 
-local arena = Arena.build()
+local maps, lobbySpawn = Arena.build()
+local nextMap = 1
 local channel = Instance.new("RemoteEvent")
 channel.Name = "MatchChannel"
 channel.Parent = ReplicatedStorage
@@ -31,6 +32,7 @@ local function snapshot(player)
     local opponent = other(gameMatch, fighter)
     channel:FireClient(player, {
         phase = gameMatch.phase,
+        map = gameMatch.map.model.Name,
         round = gameMatch.round,
         roundId = gameMatch.roundId,
         deadline = gameMatch.deadline,
@@ -99,7 +101,7 @@ local function runRound(gameMatch, round)
         fighter.hit = nil
         fighter.nextAttack = 0
         fighter.root.Anchored = true
-        Arena.place(fighter.character, fighter.slot)
+        Arena.place(gameMatch.map, fighter.character, fighter.slot)
     end
 
     phase(gameMatch, "Choose", Config.CHOOSE_SECONDS)
@@ -156,7 +158,7 @@ local function runMatch(gameMatch)
     for _, fighter in gameMatch.fighters do
         if not defeated(fighter) then
             fighter.root.Anchored = false
-            fighter.character:PivotTo(arena["Lobby Spawn"].CFrame + Vector3.new(0, 4, 0))
+            fighter.character:PivotTo(lobbySpawn.CFrame + Vector3.new(0, 4, 0))
         end
     end
     for _, player in Players:GetPlayers() do
@@ -229,8 +231,10 @@ while true do
     if #fighters == 2 then
         match = {
             fighters = fighters,
+            map = maps[nextMap],
             byPlayer = {[fighters[1].player] = fighters[1], [fighters[2].player] = fighters[2]},
         }
+        nextMap = nextMap % #maps + 1
         runMatch(match)
     end
     task.wait(0.5)

@@ -156,7 +156,7 @@ RunService.Heartbeat:Connect(function()
         title.Text = state.result
     else
         local seconds = math.max(0, math.ceil(state.deadline - workspace:GetServerTimeNow()))
-        title.Text = string.format("Round %d  /  %s  /  %ds", state.round, state.phase, seconds)
+        title.Text = string.format("%s  /  R%d  /  %s  /  %ds", state.map, state.round, state.phase, seconds)
     end
 end)
 
