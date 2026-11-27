@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="315" viewBox="0 0 900 315" role="img" aria-labelledby="title description">
+  <title id="title">Noob vs Senior Programmer match architecture</title>
+  <desc id="description">Both player HUDs exchange actions and snapshots with the match controller, which uses the server-only question bank and applies combat damage.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto-start-reverse">
+      <path d="M0 0L8 3L0 6Z" fill="#8be2bf"/>
+    </marker>
+  </defs>
+  <rect width="900" height="315" rx="16" fill="#172031"/>
+  <g fill="#26364c" stroke="#546982">
+    <rect x="24" y="46" width="170" height="66" rx="9"/>
+    <rect x="24" y="162" width="170" height="66" rx="9"/>
+    <rect x="331" y="69" width="250" height="140" rx="9"/>
+    <rect x="702" y="46" width="174" height="66" rx="9"/>
+    <rect x="702" y="162" width="174" height="66" rx="9"/>
+  </g>
+  <g fill="none" stroke="#8be2bf" stroke-width="2" marker-start="url(#arrow)" marker-end="url(#arrow)">
+    <path d="M201 79H318"/>
+    <path d="M201 195H318"/>
+    <path d="M592 79H690"/>
+    <path d="M592 195H690"/>
+  </g>
+  <g fill="#f2f1e5" font-family="Arial,sans-serif" font-size="17" text-anchor="middle">
+    <text x="109" y="85">Player 1 HUD</text>
+    <text x="109" y="201">Player 2 HUD</text>
+    <text x="456" y="122" font-weight="bold">Match controller</text>
+    <text x="456" y="152">Round timers, skills, HP</text>
+    <text x="456" y="178">and winner</text>
+    <text x="789" y="75">Quiz and</text>
+    <text x="789" y="96">question bank</text>
+    <text x="789" y="201">Combat and arena</text>
+    <text x="450" y="277" fill="#a7c9d9">MatchChannel sends player actions to the server and returns each player's view of the match.</text>
+  </g>
+</svg>

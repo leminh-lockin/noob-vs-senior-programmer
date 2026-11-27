@@ -1,41 +1,67 @@
-# Noob vs Senior Programmer 💀
+# Noob vs Senior Programmer
 
+A Roblox 1v1 fighting game where answering programming questions unlocks special attacks.
 
+## The Problem
 
-**Noob vs Senior Programmer** is a planned Roblox 1v1 party fighting game. Before each combat round, both players choose an algorithm challenge difficulty. Correct answers unlock attacks; harder challenges unlock more powerful skills.
+Practicing algorithms alone can get repetitive. Short quiz rounds give two friends a reason to work through a question, then let them use the answer to get an advantage in a fight.
 
-### Planned gameplay
+## How It Works
 
-1. Both players join a match at 100 HP.
-2. Each chooses an easy or medium challenge.
-3. The server randomly picks an unused question in that difficulty tier.
-4. Both players answer within a time limit. Correct answers grant a one-use special attack for the next combat phase.
-5. Players fight using basic attacks and unlocked skills.
-6. The next round starts unless a player has 0 HP or the maximum round count is reached.
-7. The game announces the winner; if the round limit is reached, the player with more HP wins.
+Two players start with 100 HP. Each player has 10 seconds to choose Easy or Medium, with Easy selected by default. The server draws an unused question for each player. They have up to 25 seconds to answer before combat starts. A correct Easy answer earns **Double Slap**. A correct Medium answer earns **Divide by Two**.
 
-## Tech stack
+Combat lasts up to 45 seconds. Move within range and press **F** for a basic Slap or **Q** for the earned special. The on-screen buttons work too. A special is spent when it lands, and an unused special expires at the end of the round. HP carries into the next round. A knockout or departure ends the match early. After five rounds the player with more HP wins, and equal HP is a draw. The next match starts automatically and uses the other arena.
 
-| Area                        | Choice                                 |
-| --------------------------- | -------------------------------------- |
-| Language                    | Luau                                   |
-| Game engine                 | Roblox Studio                          |
-| Client-server communication | Roblox RemoteEvents                    |
-| Question storage            | Server-only ModuleScript (no database) |
-| Match state                 | Temporary server memory                |
-| Local source workflow       | Rojo + VS Code (optional, recommended) |
-| Version control             | Git and GitHub                         |
-| Third-party API             | None for v1                            |
+![System diagram showing both HUDs, the match controller, the question bank, and combat](system-diagram.svg)
 
-## Build milestones
+The server validates actions against the current round and timer. Both clients see the current HP and outcome, while each sees only their own question and skill.
 
-1. Repository and Rojo setup
-2. Battle arena and player spawns
-3. Random question bank
-4. Question GUI + server validation
-5. Round and timer state machine
-6. Basic combat + unlockable skills
-7. Victory and rematch
-8. Multiplayer testing and polish
+## Tech Stack and Storage
 
-## 
+| Area | Choice |
+| --- | --- |
+| game and scripting | Roblox Studio and Luau |
+| local build | Rojo 7 |
+| networking | Roblox RemoteEvent |
+| questions | Server-only `QuestionBank` ModuleScript |
+| HP, unlocks, and match progress | Temporary server memory |
+| external services and database | None |
+
+## Run in Roblox Studio
+
+Install [Git](https://git-scm.com/downloads), [Roblox Studio](https://create.roblox.com/docs/studio/setup), and the [Rojo 7 CLI](https://rojo.space/docs/v7/getting-started/installation/#installing-the-server). Sign in to Studio and put the Rojo executable on your PATH.
+
+1. Clone and build from a terminal.
+
+   ```sh
+   git clone https://github.com/leminh-lockin/noob-vs-senior-programmer.git
+   cd noob-vs-senior-programmer
+   rojo build --output build.rbxl
+   ```
+
+2. Open `build.rbxl` with **File > Open from File** in Studio.
+3. In the Studio test controls, choose **Server & Clients**, set the player count to **2**, and press Play. Use the two client windows to play. The server window shows the simulation. [Roblox Studio testing modes](https://create.roblox.com/docs/studio/testing-modes)
+4. Both clients can choose and answer independently. Move with the normal Roblox controls and use the attack buttons or **F** and **Q**.
+
+### Example Round
+
+- **Input** Both players pick a difficulty. One player picks Easy and sees "A loop visits each of n array elements exactly once. Its time complexity is:". They select **O(n)**.
+- **Output** The combat HUD offers **Double Slap**. If that player moves within range and presses **Q**, a clear hit deals 15 damage, bringing a full-health opponent from 100 HP to 85 HP. The special button then shows **No special available**.
+
+### Changes From the Plan
+
+The MVP keeps both difficulty tiers and both planned specials. Difficulty selection gets its own short timer, and a new match starts automatically after the result screen. Stack Yard is the first map added from the Schedule quadrant.
+
+## Roadmap
+
+- [x] Build the Debug Pit arena with separate fighter spawns
+- [x] Draw random Easy and Medium questions and validate answers on the server
+- [x] Unlock Double Slap and Divide by Two
+- [x] Add HP, basic damage, round timers, and match results
+- [x] Add Stack Yard with cover and alternate maps between matches
+- [ ] Add hard questions and ultimate attacks
+- [ ] Add Edge Case Grenades
+
+## Demo
+
+[Download the Studio place and demo files](https://github.com/leminh-lockin/noob-vs-senior-programmer/releases/tag/v0.1.0).
