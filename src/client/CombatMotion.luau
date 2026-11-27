@@ -116,6 +116,16 @@ function Motion.knockout(character)
             LeftArm = {-23, 0, -19}, LeftLeg = {-14, 0, 0}}, Enum.EasingStyle.Quad, -1.8}})
 end
 
+-- The local client owns its own character physics, so knockback and dash impulses are applied here.
+function Motion.push(character, vector)
+    local player = game:GetService("Players").LocalPlayer
+    if character ~= player.Character then return end
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if root and not root.Anchored then
+        root:ApplyImpulse(vector * root.AssemblyMass)
+    end
+end
+
 function Motion.reset(character)
     local rig = rigs[character]
     if not rig then return end

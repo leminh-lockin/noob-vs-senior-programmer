@@ -4,7 +4,7 @@ remote.Name = "CombatMotion"
 remote.Parent = ReplicatedStorage
 
 local Motion = {}
-for _, action in {"attack", "guard", "dash", "recoil", "knockout", "reset"} do
+for _, action in {"attack", "guard", "dash", "recoil", "knockout", "reset", "push"} do
     Motion[action] = function(character, ...)
         remote:FireAllClients(action, character, ...)
     end
