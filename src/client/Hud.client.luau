@@ -89,16 +89,18 @@ local lobby = square(shell, "Lobby", UDim2.fromOffset(16, 82), UDim2.new(1, -32,
 round(lobby, 14)
 
 local hero = new("ImageLabel", lobby, {
-    Name = "TerminalArt", Position = UDim2.fromScale(0.58, 0.075), Size = UDim2.fromScale(0.35, 0.52),
+    Name = "TerminalArt", Position = UDim2.fromScale(0.60, 0.06), Size = UDim2.fromScale(0.34, 0.55),
     BackgroundTransparency = 1,
 })
 Skin.apply(hero, "hero")
-local title = label(lobby, "Headline", "First to solve.\nLast one standing.", UDim2.fromScale(0.07, 0.1), UDim2.fromScale(0.86, 0.37), 44, palette.ink)
+local title = label(lobby, "Headline", "CODE DUEL\nARENA", UDim2.fromScale(0.07, 0.1), UDim2.fromScale(0.86, 0.37), 44, palette.ink)
 title.Font = Enum.Font.Bangers
-local intro = label(lobby, "Intro", "Race through the same Python problem. Earn Overclock with the first Accepted submission, then take the fight to the arena.",
+local intro = label(lobby, "Intro", "Jump into a quick fight, or race for Accepted to earn Overclock in a full duel.",
     UDim2.fromScale(0.07, 0.48), UDim2.fromScale(0.81, 0.15), 17, palette.mute)
-local queueButton = button(lobby, "Queue", "JOIN DUEL", UDim2.fromScale(0.07, 0.66), UDim2.fromScale(0.4, 0.13), palette.amber)
-local practiceButton = button(lobby, "Practice", "SOLO PRACTICE", UDim2.fromScale(0.5, 0.66), UDim2.fromScale(0.4, 0.13))
+local spar = button(lobby, "Spar", "QUICK SPAR", UDim2.fromScale(0.07, 0.65), UDim2.fromScale(0.28, 0.14), palette.amber)
+spar.Activated:Connect(function() send(state.botQueued and "Leave" or "Spar") end)
+local queueButton = button(lobby, "Queue", "PVP DUEL", UDim2.fromScale(0.36, 0.65), UDim2.fromScale(0.27, 0.14))
+local practiceButton = button(lobby, "Practice", "SOLO PRACTICE", UDim2.fromScale(0.64, 0.65), UDim2.fromScale(0.27, 0.14))
 queueButton.Activated:Connect(function() send(state.queued and "Leave" or "Queue") end)
 practiceButton.Activated:Connect(function() send("Practice") end)
 for index, difficulty in {"Rookie", "Rival", "Expert"} do
@@ -124,6 +126,7 @@ end
 
 local workspacePanel = square(layout, "EditorPanel", UDim2.fromScale(0.38, 0), UDim2.new(0.62, 0, 1, -57), palette.panel)
 round(workspacePanel, 10)
+workspacePanel.ImageColor3 = Color3.fromRGB(138, 151, 164)
 label(workspacePanel, "File", "solution.py", UDim2.fromOffset(12, 1), UDim2.new(1, -24, 0, 29), 13, palette.gold)
 local scrolling = new("ScrollingFrame", workspacePanel, {
     Name = "Source", Position = UDim2.fromOffset(5, 30), Size = UDim2.new(1, -10, 1, -35),
@@ -132,13 +135,15 @@ local scrolling = new("ScrollingFrame", workspacePanel, {
 local lineNumbers = label(scrolling, "Lines", "", UDim2.fromOffset(4, 7), UDim2.fromOffset(34, 30), 15, palette.mute, Enum.TextXAlignment.Right)
 lineNumbers.FontFace = Font.new("rbxasset://fonts/families/RobotoMono.json")
 lineNumbers.TextYAlignment = Enum.TextYAlignment.Top
+lineNumbers.TextSize = 17
 local markup = label(scrolling, "Highlight", "", UDim2.fromOffset(46, 7), UDim2.fromOffset(400, 30), 15, palette.ink)
 markup.RichText, markup.TextWrapped, markup.FontFace = true, false, Font.new("rbxasset://fonts/families/RobotoMono.json")
 markup.TextYAlignment = Enum.TextYAlignment.Top
+markup.TextSize = 17
 local source = new("TextBox", scrolling, {
     Name = "Code", Position = markup.Position, Size = markup.Size, Text = "",
     MultiLine = true, ClearTextOnFocus = false, BackgroundTransparency = 1, TextTransparency = 1,
-    FontFace = Font.new("rbxasset://fonts/families/RobotoMono.json"), TextColor3 = palette.ink, TextSize = 15,
+    FontFace = Font.new("rbxasset://fonts/families/RobotoMono.json"), TextColor3 = palette.ink, TextSize = 17,
     TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
     TextWrapped = false, ZIndex = 2,
 })
@@ -173,8 +178,8 @@ local function updateSource()
         lines[index] = tostring(index)
         widest = math.max(widest, #line)
     end
-    local height = math.max(scrolling.AbsoluteSize.Y - 12, #lines * 18 + 16)
-    local width = math.max(scrolling.AbsoluteSize.X - 60, widest * 10 + 12)
+    local height = math.max(scrolling.AbsoluteSize.Y - 12, #lines * 20 + 16)
+    local width = math.max(scrolling.AbsoluteSize.X - 60, widest * 11 + 12)
     markup.Size = UDim2.fromOffset(width, height)
     source.Size = markup.Size
     lineNumbers.Size = UDim2.fromOffset(34, height)
@@ -232,8 +237,10 @@ end
 shell:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 toggle.Activated:Connect(function() showProblem = not showProblem resize() end)
 samples.Activated:Connect(function() send("Samples", source.Text) end)
-submit.Activated:Connect(function() send("Submit", source.Text) end)
-leave.Activated:Connect(function() send(state.solved and "Practice" or "Leave") end)
+submit.Activated:Connect(function()
+    if state.phase == "Practice" and state.solved then send("Practice") else send("Submit", source.Text) end
+end)
+leave.Activated:Connect(function() send("Leave") end)
 
 local fight = square(gui, "FightHud", UDim2.fromScale(0.5, 0.055), UDim2.new(0.9, 0, 0, 101), palette.black)
 fight.AnchorPoint = Vector2.new(0.5, 0)
@@ -271,15 +278,17 @@ Input.InputBegan:Connect(function(input, processed)
     if not processed and action and state.phase == "Combat" then send(action) end
 end)
 
-local outcome = square(gui, "Outcome", UDim2.fromScale(0.5, 0.5), UDim2.new(0.87, 0, 0, 207), palette.panel)
-outcome.AnchorPoint = Vector2.new(0.5, 0.5)
+local outcome = square(gui, "Outcome", UDim2.fromScale(0.5, 0.95), UDim2.new(0.87, 0, 0, 207), palette.panel)
+outcome.AnchorPoint = Vector2.new(0.5, 1)
 round(outcome, 14)
 outlined(outcome, palette.gold, 0.45)
 new("UISizeConstraint", outcome, {MaxSize = Vector2.new(530, 207)})
 local resultTitle = label(outcome, "Winner", "", UDim2.fromOffset(16, 7), UDim2.new(1, -32, 0, 55), 25, palette.ink, Enum.TextXAlignment.Center)
 local stats = label(outcome, "Stats", "", UDim2.fromOffset(16, 65), UDim2.new(1, -32, 0, 76), 15, palette.mute, Enum.TextXAlignment.Center)
-local rematch = button(outcome, "Rematch", "QUEUE REMATCH", UDim2.new(0.14, 0, 0, 150), UDim2.new(0.72, 0, 0, 42), palette.amber)
-rematch.Activated:Connect(function() send("Queue") rematch.Text = "QUEUED" end)
+local rematch = button(outcome, "Rematch", "QUEUE REMATCH", UDim2.new(0.08, 0, 0, 150), UDim2.new(0.52, 0, 0, 44), palette.amber)
+rematch.Activated:Connect(function() send("Queue") end)
+local lobbyExit = button(outcome, "Lobby", "LOBBY", UDim2.new(0.62, 0, 0, 150), UDim2.new(0.3, 0, 0, 44))
+lobbyExit.Activated:Connect(function() send("Leave") end)
 
 local motion = true
 local motionButton = button(banner, "Motion", "FX ON", UDim2.new(0.52, -25, 0, 4), UDim2.fromOffset(58, 44))
@@ -294,46 +303,59 @@ local flash = square(gui, "ImpactFlash", UDim2.new(), UDim2.fromScale(1, 1), pal
 flash.BackgroundTransparency = 1
 flash.ZIndex = 0
 local impact = new("Sound", gui, {SoundId = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 0.23})
-local transition = 0
-local function fightIntro()
-    if not motion or not workspace.CurrentCamera or not player.Character then return end
-    local root = player.Character:FindFirstChild("HumanoidRootPart")
-    if not root then return end
+local combatCamera = false
+local startingFov
+RunService.RenderStepped:Connect(function(dt)
+    local phase = state.phase
     local camera = workspace.CurrentCamera
-    local eye = root.Position
-    local target = eye + root.CFrame.LookVector * 12
-    transition += 1
-    local current = transition
-    camera.CameraType = Enum.CameraType.Scriptable
-    camera.CFrame = CFrame.lookAt(eye + Vector3.new(0, 29, 15), target)
-    local movement = Tween:Create(camera, TweenInfo.new(0.72, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        CFrame = CFrame.lookAt(eye - root.CFrame.LookVector * 9 + Vector3.new(0, 7, 0), target),
-    })
-    movement.Completed:Once(function()
-        if current == transition then camera.CameraType = Enum.CameraType.Custom end
-    end)
-    movement:Play()
-end
+    if not camera then return end
+    if phase ~= "Combat" and phase ~= "Round" and phase ~= "Result" then
+        if combatCamera then
+            combatCamera = false
+            camera.CameraType = Enum.CameraType.Custom
+            camera.FieldOfView = startingFov or 70
+        end
+        return
+    end
+    local playerRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if not playerRoot then return end
+    local rivalRoot = state.rival and state.rival:FindFirstChild("HumanoidRootPart")
+    local other = rivalRoot and rivalRoot.Position or playerRoot.Position + playerRoot.CFrame.LookVector * 12
+    local distance = (other - playerRoot.Position).Magnitude
+    local center = (other + playerRoot.Position) / 2 + Vector3.new(0, 1.2, 0)
+    local eye = center + Vector3.new(0, 10 + distance * 0.27, 14 + distance * 0.65)
+    local target = CFrame.lookAt(eye, center)
+    if not combatCamera then
+        combatCamera = true
+        startingFov = camera.FieldOfView
+        camera.CameraType = Enum.CameraType.Scriptable
+        camera.FieldOfView = 60
+        camera.CFrame = target
+    else
+        camera.CFrame = camera.CFrame:Lerp(target, 1 - math.exp(-dt * 10))
+    end
+    camera.Focus = CFrame.new(center)
+end)
+
 local function render(old)
     local phase = state.phase
-    if phase == "Combat" and old.phase ~= phase then
-        player.CameraMinZoomDistance = 10
-        task.defer(fightIntro)
-    elseif phase == "Combat" and old.hp and state.hp < old.hp then
+    if phase == "Combat" and old.phase == "Combat" and old.hp and state.hp < old.hp then
         impact:Play()
         if motion then
-            flash.BackgroundTransparency = 0.87
-            Tween:Create(flash, TweenInfo.new(0.35), {BackgroundTransparency = 1}):Play()
+            flash.BackgroundTransparency = 0.92
+            Tween:Create(flash, TweenInfo.new(0.24), {BackgroundTransparency = 1}):Play()
         end
     end
-    if phase == "Lobby" then player.CameraMinZoomDistance = 0.5 end
     local coding = phase == "Code" or phase == "Practice" or phase == "Judging"
     shell.Visible = coding or phase == "Lobby"
     lobby.Visible, layout.Visible = phase == "Lobby", coding
     fight.Visible = phase == "Combat" or phase == "Round" or phase == "Result"
     actions.Visible = phase == "Combat"
     outcome.Visible = phase == "Round" or phase == "Result"
-    queueButton.Text = state.queued and "LEAVE QUEUE" or "JOIN DUEL"
+    outcome.Size = UDim2.new(0.87, 0, 0, phase == "Round" and 60 or 207)
+    stats.Visible = phase == "Result"
+    queueButton.Text = state.queued and "LEAVE QUEUE" or "PVP DUEL"
+    spar.Text = state.botQueued and "CANCEL BOT" or "QUICK SPAR"
     if state.problem and (old.roundId ~= state.roundId or not old.problem) then
         local problem = state.problem
         source.Text = problem.starter
@@ -350,9 +372,11 @@ local function render(old)
     verdict.Text = (state.verdict or "PYTHON 3") .. (state.detail and "\n" .. state.detail or "")
     verdict.TextColor3 = state.solved and palette.amber or palette.mute
     samples.Visible = coding and phase ~= "Judging" and not running
-    submit.Visible = samples.Visible and not state.solved
-    leave.Visible = phase == "Practice"
-    leave.Text = state.solved and "NEXT" or "EXIT"
+    submit.Visible = samples.Visible and (not state.solved or phase == "Practice")
+    submit.Text = phase == "Practice" and state.solved and "NEXT PROBLEM" or "SUBMIT"
+    leave.Visible = phase == "Practice" or phase == "Code" or phase == "Judging"
+    leave.Text = phase == "Practice" and "EXIT" or "FORFEIT"
+    lobbyExit.Visible = phase == "Result"
     if fight.Visible then
         local function updateBar(bar, value)
             Tween:Create(bar, TweenInfo.new(0.18), {Size = UDim2.fromScale(value / 100, 1)}):Play()
@@ -361,15 +385,15 @@ local function render(old)
         updateBar(enemyBar, state.enemyHp)
         myHp.Text = "YOU   " .. state.hp .. " HP  /  " .. state.wins .. " W"
         enemyHp.Text = state.opponent .. "   " .. state.enemyHp .. " HP  /  " .. state.enemyWins .. " W"
-        event.Text = state.hit or (state.first and ("First AC  /  " .. state.first) or "Base kits only")
+        event.Text = state.hit or (state.spar and "QUICK SPAR / BOTH FIGHTERS HAVE OVERCLOCK" or state.first and ("First AC  /  " .. state.first) or "Base kits only")
         special.Text = state.skill and "OVERCLOCK [Q]" or "OVERCLOCK LOCKED"
         special.Active = state.skill == true
         resultTitle.Text = state.result or ""
-        stats.Text = string.format("First AC: %s\n%d submissions   /   %d damage",
+        stats.Text = state.spar and string.format("Quick Spar / %d damage dealt", state.damage) or string.format("First AC: %s\n%d submissions   /   %d damage",
             state.first and string.format("%s in %.1fs", state.first, state.firstTime) or "No solve",
             state.attempts, state.damage)
         rematch.Visible = phase == "Result"
-        if old.phase ~= phase then rematch.Text = "QUEUE REMATCH" end
+        rematch.Text = state.rematchQueued and "QUEUED" or "REMATCH"
     end
 end
 

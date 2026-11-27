@@ -50,8 +50,8 @@ local function light(object, color, range)
 end
 
 local function makeLighting()
-    Lighting.ClockTime = 17.4
-    Lighting.Brightness = 2.65
+    Lighting.ClockTime = 15.6
+    Lighting.Brightness = 3
     Lighting.Ambient = Color3.fromRGB(179, 146, 110)
     Lighting.OutdoorAmbient = Color3.fromRGB(157, 120, 88)
     Lighting.EnvironmentDiffuseScale = 0.42
@@ -77,14 +77,14 @@ local function makeMap(name, center, accent, cargo)
     place("Foundation", Vector3.new(67, 4, 52), Vector3.new(0, -2, 0), dark, Enum.Material.DiamondPlate)
     for x = -3, 3 do
         for z = -2, 2 do
-            local tint = (x + z) % 2 == 0 and Color3.fromRGB(56, 39, 31) or Color3.fromRGB(70, 49, 38)
+            local tint = (x + z) % 2 == 0 and Color3.fromRGB(92, 68, 53) or Color3.fromRGB(111, 80, 60)
             place("Floor tile", Vector3.new(8.9, 0.9, 8.9), Vector3.new(x * 9, 0.43, z * 9), tint, Enum.Material.Slate)
         end
     end
     for _, side in {-1, 1} do
         local sideColor = side == -1 and ivory or amber
-        place("Boundary", Vector3.new(1, 17, 47), Vector3.new(side * 32, 7, 0), frame, Enum.Material.Glass).Transparency = 0.83
-        place("Boundary", Vector3.new(63, 17, 1), Vector3.new(0, 7, side * 23.5), frame, Enum.Material.Glass).Transparency = 0.83
+        place("Boundary", Vector3.new(1, 17, 47), Vector3.new(side * 32, 7, 0), frame, Enum.Material.Glass).Transparency = 0.97
+        place("Boundary", Vector3.new(63, 17, 1), Vector3.new(0, 7, side * 23.5), frame, Enum.Material.Glass).Transparency = 0.97
         led(Vector3.new(0.36, 0.18, 45), Vector3.new(side * 30.5, 1, 0), sideColor)
         led(Vector3.new(60, 0.18, 0.36), Vector3.new(0, 1, side * 22), accent)
         led(Vector3.new(0.2, 0.1, 30), Vector3.new(side * 9, 0.95, 0), sideColor)
