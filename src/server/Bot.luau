@@ -67,7 +67,7 @@ function Bot.think(fighter, rival, now)
         local position = fighter.root.Position
         fighter.root.CFrame = CFrame.lookAt(position, position + forward)
     end
-    if rival.hit and string.find(rival.hit, "winding up", 1, true) and distance < 13
+    if now < rival.windupUntil and distance < 13
         and random:NextNumber() < profile.guarded then
         if now >= fighter.blockAt then return "Block" end
         if now >= fighter.dashAt then return "Dash" end
