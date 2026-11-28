@@ -33,9 +33,10 @@ local function push(player)
         state = {
             phase = stage, round = duel.round, roundId = duel.id,
             deadline = duel.deadline, map = duel.map.model.Name,
-            hp = fighter.hp, enemyHp = opponent.hp, opponent = opponent.name,
+            hp = fighter.hp, enemyHp = opponent.hp, opponent = opponent.name, rival = opponent.character,
             wins = fighter.wins, enemyWins = opponent.wins,
-            skill = fighter.skill, hit = fighter.hit,
+            skill = fighter.skill, hit = fighter.hit, spar = duel.spar,
+            rematchQueued = queue[player] ~= nil or botQueue[player] ~= nil,
             verdict = fighter.verdict, detail = fighter.detail,
             attempts = fighter.attempts, damage = fighter.damage,
             solved = fighter.solved ~= nil, enemySolved = opponent.solved ~= nil,
@@ -66,7 +67,7 @@ local function setPhase(duel, name, duration)
 end
 
 local function departed(fighter)
-    return (fighter.player and (fighter.player.Parent ~= Players or fighter.player.Character ~= fighter.character))
+    return fighter.quit or (fighter.player and (fighter.player.Parent ~= Players or fighter.player.Character ~= fighter.character))
         or fighter.humanoid.Health <= 0 or not fighter.root.Parent
 end
 
@@ -82,8 +83,10 @@ local function startRound(duel, round)
     serial += 1
     duel.id = serial
     duel.round = round
-    problemIndex = problemIndex % #Problems + 1
-    duel.problem = Problems[problemIndex]
+    if not duel.spar then
+        problemIndex = problemIndex % #Problems + 1
+        duel.problem = Problems[problemIndex]
+    end
     duel.first, duel.firstTime, duel.result = nil, nil, nil
     for _, fighter in duel.fighters do
         Motion.reset(fighter.character)
@@ -95,8 +98,12 @@ local function startRound(duel, round)
         fighter.blockAt, fighter.guardUntil, fighter.evadeUntil = 0, 0, 0
         fighter.parryUntil, fighter.counterUntil, fighter.comboUntil, fighter.combo = 0, 0, 0, 0
         fighter.root.Anchored = true
-        Arena.place(duel.map, fighter.character, fighter.slot, true)
+        fighter.quit = false
+        fighter.windupUntil = 0
+        fighter.nextThink = 0
+        Arena.place(duel.map, fighter.character, fighter.slot, not duel.spar)
     end
+    if duel.spar then return end
     duel.started = clock()
     setPhase(duel, "Code", Config.CODE_SECONDS)
     local bot = duel.fighters[2]
@@ -118,13 +125,15 @@ end
 local function playRound(duel, round)
     local a, b = table.unpack(duel.fighters)
     startRound(duel, round)
-    if not waitPhase(duel, function() return a.solved and b.solved end) then return false end
+    if not duel.spar and not waitPhase(duel, function() return a.solved and b.solved end) then return false end
     if a.pending == "Submit" or b.pending == "Submit" then
         setPhase(duel, "Judging", Config.SETTLE_SECONDS)
         if not waitPhase(duel, function() return a.pending ~= "Submit" and b.pending ~= "Submit" end) then return false end
     end
     local first = a.solved and (not b.solved or a.solved <= b.solved) and a or b.solved and b
-    if first then
+    if duel.spar then
+        a.skill, b.skill = true, true
+    elseif first then
         first.skill = true
         duel.first = first.name
         duel.firstTime = first.solved - duel.started
@@ -133,7 +142,7 @@ local function playRound(duel, round)
         Arena.place(duel.map, fighter.character, fighter.slot, false)
         fighter.root.Anchored = false
     end
-    setPhase(duel, "Combat", Config.COMBAT_SECONDS)
+    setPhase(duel, "Combat", duel.spar and 30 or Config.COMBAT_SECONDS)
     local roundId = duel.id
     local function combatActive()
         return match == duel and duel.id == roundId and duel.phase == "Combat"
@@ -150,13 +159,14 @@ local function playRound(duel, round)
     local winner = a.hp ~= b.hp and (a.hp > b.hp and a or b)
     if winner then winner.wins += 1 end
     duel.result = winner and winner.name .. " wins the round" or "Round drawn"
+    if duel.spar or a.wins == 2 or b.wins == 2 or round == Config.MAX_ROUNDS then return true end
     setPhase(duel, "Round", Config.ROUND_SECONDS)
     return waitPhase(duel)
 end
 
 local function run(duel)
     local a, b = table.unpack(duel.fighters)
-    for round = 1, Config.MAX_ROUNDS do
+    for round = 1, duel.spar and 1 or Config.MAX_ROUNDS do
         if not playRound(duel, round) or a.wins == 2 or b.wins == 2 then break end
     end
     local aLeft, bLeft = departed(a), departed(b)
@@ -168,12 +178,16 @@ local function run(duel)
     end
     duel.result = winner and winner.name .. " wins the duel" or "Duel drawn"
     setPhase(duel, "Result", Config.RESULTS_SECONDS)
-    task.wait(Config.RESULTS_SECONDS)
+    while clock() < duel.deadline do
+        if (a.leftResult or a.player.Parent ~= Players or queue[a.player] or botQueue[a.player])
+            and (not b.player or b.leftResult or b.player.Parent ~= Players or queue[b.player]) then break end
+        task.wait(0.12)
+    end
     match = nil
     for _, fighter in duel.fighters do
         if not fighter.player then
             fighter.character:Destroy()
-        elseif not departed(fighter) then
+        elseif fighter.player.Parent == Players and fighter.player.Character == fighter.character and fighter.root.Parent then
             Motion.reset(fighter.character)
             fighter.root.Anchored = false
             fighter.character:PivotTo(lobby.CFrame + Vector3.new(0, 4, 0))
@@ -232,6 +246,10 @@ channel.OnServerEvent:Connect(function(player, action, value, id)
             practice[player], queue[player] = nil, nil
             botQueue[player] = value
             push(player)
+        elseif action == "Spar" then
+            practice[player], queue[player] = nil, nil
+            botQueue[player] = "Spar"
+            push(player)
         elseif action == "Practice" and (not session or not session.pending) then
             newPractice(player, session)
         elseif session and id == session.id and (action == "Samples" or action == "Submit") then
@@ -239,9 +257,15 @@ channel.OnServerEvent:Connect(function(player, action, value, id)
         end
         return
     end
+    if action == "Leave" and id == duel.id then
+        if duel.phase == "Result" then fighter.leftResult = true else fighter.quit = true end
+        queue[player], botQueue[player] = nil, nil
+        return
+    end
     if action == "Queue" and duel.phase == "Result" then
         local rival = opponentOf(duel, fighter)
         if rival.player then queue[player] = queue[player] or now else botQueue[player] = duel.difficulty end
+        push(player)
         return
     end
     if duel.id ~= id or now >= duel.deadline or departed(fighter) then return end
@@ -293,7 +317,7 @@ local function collect()
     for player, difficulty in botQueue do
         local fighter = playerFighter(player, 1)
         if fighter then
-            local bot = Bot.create(fighter.character, difficulty)
+            local bot = Bot.create(fighter.character, difficulty == "Spar" and "Rival" or difficulty)
             botQueue[player] = nil
             if bot then return {fighter, bot}, difficulty end
         end
@@ -310,7 +334,7 @@ while true do
         mapIndex = mapIndex % #maps + 1
         local byPlayer = {[a.player] = a}
         if b.player then byPlayer[b.player] = b end
-        match = {fighters = fighters, byPlayer = byPlayer, map = maps[mapIndex], difficulty = difficulty}
+        match = {fighters = fighters, byPlayer = byPlayer, map = maps[mapIndex], difficulty = difficulty, spar = difficulty == "Spar"}
         run(match)
     end
     task.wait(0.25)

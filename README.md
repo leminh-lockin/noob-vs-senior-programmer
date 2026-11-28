@@ -17,6 +17,8 @@ Solo algorithm drills can get repetitive. Code Duel gives both players the same 
 
 ## Run Locally
 
+On Windows, double-click **Play-Code-Duel.cmd** to start the local judge and open Studio. In a one-player Studio test, choose **Quick Spar** for an immediate one-round bot fight with Overclock ready. Quick Spar can also run with the judge offline.
+
 Install Git, Node.js 20 or newer, [Roblox Studio](https://create.roblox.com/docs/studio/setup), and the [Rojo 7 CLI](https://rojo.space/docs/v7/getting-started/installation/#installing-the-server).
 
 1. Clone the repo and start the judge. Leave this terminal open.
@@ -34,7 +36,7 @@ Install Git, Node.js 20 or newer, [Roblox Studio](https://create.roblox.com/docs
    rojo build --output code-duel.rbxl
    ```
 
-3. Open `code-duel.rbxl`. In Studio, select **Server & Clients**, set the count to **2**, and press Play. Click **Join Duel** in both player windows. For a solo duel, start a single client and choose **Rookie Bot**, **Rival Bot**, or **Expert Bot**. Choose **Solo Practice** to work on code without combat. If using a different place, enable **Allow HTTP Requests** in its security settings. [Studio multiplayer testing](https://create.roblox.com/docs/studio/testing-modes)
+3. Open `code-duel.rbxl`. In Studio, select **Server & Clients**, set the count to **2**, and press Play. Click **PvP Duel** in both player windows. For a solo duel, start a single client and choose **Rookie Bot**, **Rival Bot**, or **Expert Bot**. Choose **Solo Practice** to work on code without combat. If using a different place, enable **Allow HTTP Requests** in its security settings. [Studio multiplayer testing](https://create.roblox.com/docs/studio/testing-modes)
 4. Write code in the editor, select **Run Samples**, and then **Submit**. The editor has line numbers, highlighting, and auto-indent. On smaller screens, use the **Problem / Code** tab to switch panels.
 
 | Action | Keyboard |
@@ -82,4 +84,4 @@ The local Factory Cartridge workflow, asset catalog, and upload placeholders are
 
 ## Demo
 
-[Code Duel preview and downloads](https://github.com/leminh-lockin/noob-vs-senior-programmer/releases/tag/v0.3.1-preview).
+[Code Duel preview and downloads](https://github.com/leminh-lockin/noob-vs-senior-programmer/releases/tag/v0.3.2-preview).

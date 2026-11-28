@@ -11,19 +11,19 @@ local colors = {
 local function effect(position, color, size)
     local ring = Instance.new("Part")
     ring.Name = "Impact"
-    ring.Shape = Enum.PartType.Ball
-    ring.Size = Vector3.one * size
-    ring.CFrame = CFrame.new(position)
+    ring.Shape = Enum.PartType.Cylinder
+    ring.Size = Vector3.new(0.12, size, size)
+    ring.CFrame = CFrame.new(position - Vector3.new(0, 2.3, 0)) * CFrame.Angles(0, 0, math.pi / 2)
     ring.Material = Enum.Material.Neon
     ring.Color = color
-    ring.Transparency = 0.36
+    ring.Transparency = 0.5
     ring.Anchored = true
     ring.CanCollide = false
     ring.CanTouch = false
     ring.CanQuery = false
     ring.Parent = workspace
     game:GetService("TweenService"):Create(ring, TweenInfo.new(0.24), {
-        Size = ring.Size * 1.85, Transparency = 1,
+        Size = Vector3.new(0.12, size * 1.85, size * 1.85), Transparency = 1,
     }):Play()
     Debris:AddItem(ring, 0.25)
 end
@@ -31,7 +31,7 @@ end
 function Combat.act(fighter, opponent, action, valid, publish)
     local now = workspace:GetServerTimeNow()
     if action == "Dash" then
-        if now < fighter.dashAt or now < fighter.attackAt then return end
+        if now < fighter.dashAt or now < fighter.attackAt or now < fighter.guardUntil then return end
         fighter.dashAt = now + 2
         fighter.evadeUntil = now + 0.28
         local direction = fighter.humanoid.MoveDirection
@@ -55,6 +55,7 @@ function Combat.act(fighter, opponent, action, valid, publish)
     if not attack or now < fighter.attackAt or now < fighter.guardUntil
         or (action == "Special" and not fighter.skill) then return end
     fighter.attackAt = now + attack.recovery
+    fighter.windupUntil = now + attack.windup
     if action == "Light" then fighter.leftStrike = not fighter.leftStrike end
     Motion.attack(fighter.character, action, attack.windup, fighter.leftStrike)
     fighter.hit = attack.name .. " winding up"
