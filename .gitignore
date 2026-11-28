@@ -19,3 +19,12 @@ Thumbs.db
 
 judge/node_modules/
 code-duel.rbxl
+
+*.safetensors
+*.ckpt
+*.onnx
+*.pth
+*.gguf
+__pycache__/
+/art-work/
+/models/
