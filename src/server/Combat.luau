@@ -1,5 +1,6 @@
 local Debris = game:GetService("Debris")
 local Config = require(game.ReplicatedStorage.Shared.GameConfig)
+local Motion = require(script.Parent.Motion)
 local Combat = {}
 local colors = {
     Light = Color3.fromRGB(247, 229, 189),
@@ -27,26 +28,6 @@ local function effect(position, color, size)
     Debris:AddItem(ring, 0.25)
 end
 
-local function pose(character, jointNames, angle, windup)
-    for _, jointName in jointNames do
-        local joint = character:FindFirstChild(jointName, true)
-        if joint and joint:IsA("Motor6D") then
-            local original = joint.C0
-            local jointTween = game:GetService("TweenService")
-            jointTween:Create(joint, TweenInfo.new(windup), {C0 = original * CFrame.Angles(angle, 0, 0)}):Play()
-            task.delay(windup, function()
-                if joint.Parent then
-                    jointTween:Create(joint, TweenInfo.new(0.12), {
-                        C0 = original * CFrame.Angles(-angle * 0.35, 0, 0),
-                    }):Play()
-                    task.delay(0.12, function()
-                        if joint.Parent then jointTween:Create(joint, TweenInfo.new(0.14), {C0 = original}):Play() end
-                    end)
-                end
-            end)
-        end
-    end
-end
 function Combat.act(fighter, opponent, action, valid, publish)
     local now = workspace:GetServerTimeNow()
     if action == "Dash" then
@@ -55,6 +36,7 @@ function Combat.act(fighter, opponent, action, valid, publish)
         fighter.evadeUntil = now + 0.28
         local direction = fighter.humanoid.MoveDirection
         if direction.Magnitude < 0.1 then direction = fighter.root.CFrame.LookVector end
+        Motion.dash(fighter.character)
         fighter.root:ApplyImpulse(direction * fighter.root.AssemblyMass * 38)
         effect(fighter.root.Position, colors.Light, 2)
         return
@@ -63,7 +45,7 @@ function Combat.act(fighter, opponent, action, valid, publish)
         fighter.blockAt = now + 1.55
         fighter.guardUntil = now + 0.72
         fighter.parryUntil = now + 0.18
-        pose(fighter.character, {"RightShoulder", "LeftShoulder", "Right Shoulder", "Left Shoulder"}, -1.15, 0.16)
+        Motion.guard(fighter.character)
         fighter.hit = "Guard up"
         publish()
         return
@@ -73,7 +55,8 @@ function Combat.act(fighter, opponent, action, valid, publish)
     if not attack or now < fighter.attackAt or now < fighter.guardUntil
         or (action == "Special" and not fighter.skill) then return end
     fighter.attackAt = now + attack.recovery
-    pose(fighter.character, {"RightShoulder", "Right Shoulder"}, action == "Light" and 0.55 or 1.35, attack.windup)
+    if action == "Light" then fighter.leftStrike = not fighter.leftStrike end
+    Motion.attack(fighter.character, action, attack.windup, fighter.leftStrike)
     fighter.hit = attack.name .. " winding up"
     effect(fighter.root.Position, colors[action], action == "Light" and 2 or 4)
     publish()
@@ -92,6 +75,7 @@ function Combat.act(fighter, opponent, action, valid, publish)
             fighter.combo = 0
         elseif instant < opponent.parryUntil then
             fighter.attackAt = math.max(fighter.attackAt, instant + 0.55)
+            Motion.recoil(fighter.character, false)
             fighter.hit = "Perfect guard"
             fighter.combo = 0
             opponent.guardUntil, opponent.parryUntil = 0, 0
@@ -111,6 +95,12 @@ function Combat.act(fighter, opponent, action, valid, publish)
                 or attack.damage + math.max(0, (fighter.combo - 1) * 2) + (counter and 8 or 0)
             if counter then fighter.counterUntil = 0 end
             opponent.hp = math.max(0, opponent.hp - damage)
+            if opponent.hp == 0 then
+                opponent.root.Anchored = true
+                Motion.knockout(opponent.character)
+            else
+                Motion.recoil(opponent.character, guarded)
+            end
             if action == "Special" then fighter.skill = false end
             fighter.damage += damage
             fighter.hit = guarded and "Blocked / " .. damage
