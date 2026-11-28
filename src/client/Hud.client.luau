@@ -68,14 +68,21 @@ local status = label(banner, "Status", "", UDim2.new(0.59, 0, 0, 0), UDim2.new(0
 local lobby = square(shell, "Lobby", UDim2.fromOffset(16, 82), UDim2.new(1, -32, 1, -98), palette.panel)
 round(lobby, 14)
 new("UIGradient", lobby, {Color = ColorSequence.new(Color3.fromRGB(36, 54, 82), palette.black), Rotation = 28})
-local title = label(lobby, "Headline", "First to solve.\nLast one standing.", UDim2.fromScale(0.07, 0.15), UDim2.fromScale(0.86, 0.37), 44, palette.ink)
+local title = label(lobby, "Headline", "First to solve.\nLast one standing.", UDim2.fromScale(0.07, 0.1), UDim2.fromScale(0.86, 0.37), 44, palette.ink)
 title.Font = Enum.Font.GothamBlack
 local intro = label(lobby, "Intro", "Race through the same Python problem. Earn Overclock with the first Accepted submission, then take the fight to the arena.",
-    UDim2.fromScale(0.07, 0.53), UDim2.fromScale(0.81, 0.15), 17, palette.mute)
-local queueButton = button(lobby, "Queue", "JOIN DUEL", UDim2.fromScale(0.07, 0.75), UDim2.fromScale(0.4, 0.14), palette.teal)
-local practiceButton = button(lobby, "Practice", "SOLO PRACTICE", UDim2.fromScale(0.5, 0.75), UDim2.fromScale(0.4, 0.14))
+    UDim2.fromScale(0.07, 0.48), UDim2.fromScale(0.81, 0.15), 17, palette.mute)
+local queueButton = button(lobby, "Queue", "JOIN DUEL", UDim2.fromScale(0.07, 0.66), UDim2.fromScale(0.4, 0.13), palette.teal)
+local practiceButton = button(lobby, "Practice", "SOLO PRACTICE", UDim2.fromScale(0.5, 0.66), UDim2.fromScale(0.4, 0.13))
 queueButton.Activated:Connect(function() send(state.queued and "Leave" or "Queue") end)
 practiceButton.Activated:Connect(function() send("Practice") end)
+local botButtons = {}
+for index, difficulty in {"Rookie", "Rival", "Expert"} do
+    local control = button(lobby, "Bot" .. difficulty, string.upper(difficulty) .. " BOT",
+        UDim2.fromScale(0.07 + (index - 1) * 0.29, 0.82), UDim2.fromScale(0.26, 0.13))
+    control.Activated:Connect(function() send("Bot", difficulty) end)
+    botButtons[index] = control
+end
 
 local layout = square(shell, "Coding", UDim2.fromOffset(16, 82), UDim2.new(1, -32, 1, -98), palette.black)
 local statement = new("ScrollingFrame", layout, {Name = "Problem", Position = UDim2.fromScale(0, 0),
@@ -320,7 +327,7 @@ RunService.Heartbeat:Connect(function()
     local phase = state.phase
     local remaining = state.deadline and math.max(0, math.ceil(state.deadline - workspace:GetServerTimeNow()))
     if phase == "Lobby" then
-        status.Text = state.queued and "WAITING FOR A RIVAL" or "1V1  /  PYTHON"
+        status.Text = state.botQueued and "BOT MATCH QUEUED" or state.queued and "WAITING FOR A RIVAL" or "1V1  /  PYTHON"
     elseif phase == "Practice" then
         status.Text = "SOLO PRACTICE"
     elseif phase == "Code" or phase == "Judging" then
