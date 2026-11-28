@@ -8,13 +8,14 @@ local player = Players.LocalPlayer
 local StarterGui = game:GetService("StarterGui")
 StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 local Editor = require(script.Parent:WaitForChild("Editor"))
+local Skin = require(script.Parent:WaitForChild("CabinetSkin"))
 local channel = ReplicatedStorage:WaitForChild("MatchChannel")
 local state = {phase = "Lobby"}
 local palette = {
-    black = Color3.fromRGB(10, 14, 26), panel = Color3.fromRGB(18, 26, 45),
-    tile = Color3.fromRGB(30, 43, 67), ink = Color3.fromRGB(237, 245, 255),
-    mute = Color3.fromRGB(159, 177, 208), teal = Color3.fromRGB(111, 244, 213),
-    orange = Color3.fromRGB(255, 160, 105), purple = Color3.fromRGB(202, 152, 255),
+    black = Color3.fromRGB(37, 26, 21), panel = Color3.fromRGB(60, 41, 33),
+    tile = Color3.fromRGB(78, 50, 35), ink = Color3.fromRGB(247, 229, 189),
+    mute = Color3.fromRGB(209, 173, 126), amber = Color3.fromRGB(245, 166, 35),
+    oxide = Color3.fromRGB(220, 83, 58), gold = Color3.fromRGB(249, 193, 104),
 }
 local function new(class, parent, fields)
     local instance = Instance.new(class)
@@ -22,8 +23,17 @@ local function new(class, parent, fields)
     instance.Parent = parent
     return instance
 end
+local clickAudio
 local function square(parent, name, pos, size, color)
-    return new("Frame", parent, {Name = name, Position = pos, Size = size, BackgroundColor3 = color, BorderSizePixel = 0})
+    local image = new("ImageLabel", parent, {Name = name, Position = pos, Size = size,
+        BackgroundTransparency = 1, BorderSizePixel = 0})
+    if name ~= "ImpactFlash" then
+        Skin.apply(image, name == "Health" and "primary" or "panel")
+        if name == "Health" then image.ImageColor3 = color end
+    else
+        image.BackgroundColor3 = color
+    end
+    return image
 end
 local function round(object, radius)
     new("UICorner", object, {CornerRadius = UDim.new(0, radius)})
@@ -34,17 +44,25 @@ end
 local function label(parent, name, words, pos, size, fontSize, color, align)
     return new("TextLabel", parent, {
         Name = name, Text = words, Position = pos, Size = size, BackgroundTransparency = 1,
-        Font = Enum.Font.GothamMedium, TextSize = fontSize, TextColor3 = color,
+        FontFace = Font.fromEnum(Enum.Font.Roboto), TextSize = fontSize, TextColor3 = color,
+        TextStrokeColor3 = Color3.fromRGB(18, 8, 4), TextStrokeTransparency = 0.55,
         TextXAlignment = align or Enum.TextXAlignment.Left, TextWrapped = true,
     })
 end
 local function button(parent, name, words, pos, size, accent)
-    local result = new("TextButton", parent, {
-        Name = name, Text = words, Position = pos, Size = size, BackgroundColor3 = accent or palette.tile,
-        BorderSizePixel = 0, TextColor3 = accent and palette.black or palette.ink,
-        Font = Enum.Font.GothamBold, TextSize = 14, TextWrapped = true,
+    local plate = new("ImageLabel", parent, {
+        Name = name .. "Plate", Position = pos, Size = size, BackgroundTransparency = 1, BorderSizePixel = 0,
     })
-    round(result, 8)
+    Skin.apply(plate, accent and "primary" or "button")
+    local result = new("TextButton", parent, {
+        Name = name, Text = words, Position = pos, Size = size, BackgroundTransparency = 1, AutoButtonColor = false,
+        BorderSizePixel = 0, TextColor3 = accent and palette.black or palette.ink,
+        FontFace = Font.new("rbxasset://fonts/families/Roboto.json", Enum.FontWeight.Bold), TextSize = 14, TextWrapped = true,
+        TextStrokeColor3 = palette.black, TextStrokeTransparency = accent and 1 or 0.68,
+    })
+    new("UISizeConstraint", plate, {MinSize = Vector2.new(44, 44)})
+    new("UISizeConstraint", result, {MinSize = Vector2.new(44, 44)})
+    Skin.decorateButton(result, plate, clickAudio)
     return result
 end
 local function send(action, value)
@@ -54,46 +72,50 @@ end
 local gui = new("ScreenGui", player:WaitForChild("PlayerGui"), {
     Name = "DuelHud", ResetOnSpawn = false, DisplayOrder = 4,
 })
+clickAudio = new("Sound", gui, {SoundId = "rbxasset://sounds/volume_slider.ogg", Volume = 0.18})
 local shell = square(gui, "Shell", UDim2.fromScale(0.5, 0.51), UDim2.fromScale(0.92, 0.9), palette.black)
 shell.AnchorPoint = Vector2.new(0.5, 0.5)
 round(shell, 18)
-outlined(shell, palette.teal, 0.66)
+outlined(shell, palette.amber, 0.66)
 new("UISizeConstraint", shell, {MaxSize = Vector2.new(1180, 700)})
 local banner = square(shell, "Banner", UDim2.fromOffset(16, 15), UDim2.new(1, -32, 0, 53), palette.panel)
 round(banner, 10)
-local signature = label(banner, "Title", "NOOB VS SENIOR PROGRAMMER", UDim2.fromOffset(15, 0), UDim2.new(0.59, -10, 1, 0), 15, palette.teal)
-signature.Font = Enum.Font.GothamBlack
+local signature = label(banner, "Title", "NOOB VS SENIOR PROGRAMMER", UDim2.fromOffset(15, 0), UDim2.new(0.59, -10, 1, 0), 15, palette.amber)
+signature.Font = Enum.Font.Bangers
 local status = label(banner, "Status", "", UDim2.new(0.59, 0, 0, 0), UDim2.new(0.41, -15, 1, 0), 14, palette.mute, Enum.TextXAlignment.Right)
 
 local lobby = square(shell, "Lobby", UDim2.fromOffset(16, 82), UDim2.new(1, -32, 1, -98), palette.panel)
 round(lobby, 14)
-new("UIGradient", lobby, {Color = ColorSequence.new(Color3.fromRGB(36, 54, 82), palette.black), Rotation = 28})
+
+local hero = new("ImageLabel", lobby, {
+    Name = "TerminalArt", Position = UDim2.fromScale(0.58, 0.075), Size = UDim2.fromScale(0.35, 0.52),
+    BackgroundTransparency = 1,
+})
+Skin.apply(hero, "hero")
 local title = label(lobby, "Headline", "First to solve.\nLast one standing.", UDim2.fromScale(0.07, 0.1), UDim2.fromScale(0.86, 0.37), 44, palette.ink)
-title.Font = Enum.Font.GothamBlack
+title.Font = Enum.Font.Bangers
 local intro = label(lobby, "Intro", "Race through the same Python problem. Earn Overclock with the first Accepted submission, then take the fight to the arena.",
     UDim2.fromScale(0.07, 0.48), UDim2.fromScale(0.81, 0.15), 17, palette.mute)
-local queueButton = button(lobby, "Queue", "JOIN DUEL", UDim2.fromScale(0.07, 0.66), UDim2.fromScale(0.4, 0.13), palette.teal)
+local queueButton = button(lobby, "Queue", "JOIN DUEL", UDim2.fromScale(0.07, 0.66), UDim2.fromScale(0.4, 0.13), palette.amber)
 local practiceButton = button(lobby, "Practice", "SOLO PRACTICE", UDim2.fromScale(0.5, 0.66), UDim2.fromScale(0.4, 0.13))
 queueButton.Activated:Connect(function() send(state.queued and "Leave" or "Queue") end)
 practiceButton.Activated:Connect(function() send("Practice") end)
-local botButtons = {}
 for index, difficulty in {"Rookie", "Rival", "Expert"} do
     local control = button(lobby, "Bot" .. difficulty, string.upper(difficulty) .. " BOT",
         UDim2.fromScale(0.07 + (index - 1) * 0.29, 0.82), UDim2.fromScale(0.26, 0.13))
     control.Activated:Connect(function() send("Bot", difficulty) end)
-    botButtons[index] = control
 end
 
 local layout = square(shell, "Coding", UDim2.fromOffset(16, 82), UDim2.new(1, -32, 1, -98), palette.black)
 local statement = new("ScrollingFrame", layout, {Name = "Problem", Position = UDim2.fromScale(0, 0),
     Size = UDim2.new(0.38, -6, 1, -57), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
-    ScrollBarThickness = 4, BackgroundColor3 = palette.panel, BorderSizePixel = 0})
+    ScrollBarThickness = 4, BackgroundTransparency = 1, BorderSizePixel = 0})
 round(statement, 10)
 new("UIPadding", statement, {PaddingLeft = UDim.new(0, 13), PaddingRight = UDim.new(0, 13), PaddingTop = UDim.new(0, 10)})
 new("UIListLayout", statement, {Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder})
 local fields = {}
 for index, name in {"ProblemTitle", "Statement", "Input", "Output", "Sample"} do
-    local node = label(statement, name, "", UDim2.new(), UDim2.new(1, 0, 0, 18), index == 1 and 21 or 15, index == 1 and palette.teal or palette.ink)
+    local node = label(statement, name, "", UDim2.new(), UDim2.new(1, 0, 0, 18), index == 1 and 21 or 15, index == 1 and palette.amber or palette.ink)
     node.LayoutOrder = index
     node.AutomaticSize = Enum.AutomaticSize.Y
     fields[index] = node
@@ -101,21 +123,21 @@ end
 
 local workspacePanel = square(layout, "EditorPanel", UDim2.fromScale(0.38, 0), UDim2.new(0.62, 0, 1, -57), palette.panel)
 round(workspacePanel, 10)
-label(workspacePanel, "File", "solution.py", UDim2.fromOffset(12, 1), UDim2.new(1, -24, 0, 29), 13, palette.purple)
+label(workspacePanel, "File", "solution.py", UDim2.fromOffset(12, 1), UDim2.new(1, -24, 0, 29), 13, palette.gold)
 local scrolling = new("ScrollingFrame", workspacePanel, {
     Name = "Source", Position = UDim2.fromOffset(5, 30), Size = UDim2.new(1, -10, 1, -35),
-    CanvasSize = UDim2.new(), ScrollBarThickness = 5, BackgroundColor3 = palette.black, BorderSizePixel = 0,
+    CanvasSize = UDim2.new(), ScrollBarThickness = 5, BackgroundTransparency = 1, BorderSizePixel = 0,
 })
 local lineNumbers = label(scrolling, "Lines", "", UDim2.fromOffset(4, 7), UDim2.fromOffset(34, 30), 15, palette.mute, Enum.TextXAlignment.Right)
-lineNumbers.Font = Enum.Font.Code
+lineNumbers.FontFace = Font.new("rbxasset://fonts/families/RobotoMono.json")
 lineNumbers.TextYAlignment = Enum.TextYAlignment.Top
 local markup = label(scrolling, "Highlight", "", UDim2.fromOffset(46, 7), UDim2.fromOffset(400, 30), 15, palette.ink)
-markup.RichText, markup.TextWrapped, markup.Font = true, false, Enum.Font.Code
+markup.RichText, markup.TextWrapped, markup.FontFace = true, false, Font.new("rbxasset://fonts/families/RobotoMono.json")
 markup.TextYAlignment = Enum.TextYAlignment.Top
 local source = new("TextBox", scrolling, {
     Name = "Code", Position = markup.Position, Size = markup.Size, Text = "",
     MultiLine = true, ClearTextOnFocus = false, BackgroundTransparency = 1, TextTransparency = 1,
-    Font = Enum.Font.Code, TextColor3 = palette.ink, TextSize = 15,
+    FontFace = Font.new("rbxasset://fonts/families/RobotoMono.json"), TextColor3 = palette.ink, TextSize = 15,
     TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
     TextWrapped = false, ZIndex = 2,
 })
@@ -164,7 +186,7 @@ scrolling:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateSource)
 local controls = square(layout, "Controls", UDim2.new(0, 0, 1, -46), UDim2.new(1, 0, 0, 46), palette.black)
 local verdict = label(controls, "Verdict", "", UDim2.fromScale(0, 0), UDim2.new(0.38, -8, 1, 0), 14, palette.mute)
 local samples = button(controls, "Samples", "RUN SAMPLES", UDim2.fromScale(0.39, 0), UDim2.new(0.18, -3, 1, 0))
-local submit = button(controls, "Submit", "SUBMIT", UDim2.fromScale(0.58, 0), UDim2.new(0.17, -3, 1, 0), palette.teal)
+local submit = button(controls, "Submit", "SUBMIT", UDim2.fromScale(0.58, 0), UDim2.new(0.17, -3, 1, 0), palette.amber)
 local toggle = button(controls, "Toggle", "PROBLEM", UDim2.fromScale(0.76, 0), UDim2.new(0.11, -3, 1, 0))
 local leave = button(controls, "Leave", "EXIT", UDim2.fromScale(0.88, 0), UDim2.fromScale(0.12, 1))
 local compact, showProblem = false, false
@@ -175,9 +197,35 @@ local function resize()
     statement.Size = UDim2.new(compact and 1 or 0.38, compact and 0 or -6, 1, -57)
     workspacePanel.Position = UDim2.fromScale(compact and 0 or 0.38, 0)
     workspacePanel.Size = UDim2.new(compact and 1 or 0.62, 0, 1, -57)
+    if compact then
+        controls.Position = UDim2.new(0, 0, 1, -68)
+        controls.Size = UDim2.new(1, 0, 0, 68)
+        for index, button in {samples, submit, toggle, leave} do
+            button.Position = UDim2.new((index - 1) * 0.25, 2, 0, 24)
+            button.Size = UDim2.new(0.25, -4, 0, 44)
+            button.TextSize = 12
+        end
+        verdict.Size = UDim2.new(1, -10, 0, 22)
+        statement.Size -= UDim2.fromOffset(0, 20)
+        workspacePanel.Size -= UDim2.fromOffset(0, 20)
+    else
+        controls.Position = UDim2.new(0, 0, 1, -46)
+        controls.Size = UDim2.new(1, 0, 0, 46)
+        local positions = {0.39, 0.58, 0.76, 0.88}
+        local widths = {0.18, 0.17, 0.11, 0.12}
+        for index, button in {samples, submit, toggle, leave} do
+            button.Position = UDim2.fromScale(positions[index], 0)
+            button.Size = UDim2.new(widths[index], -3, 1, 0)
+            button.TextSize = 14
+        end
+        verdict.Size = UDim2.new(0.38, -8, 1, 0)
+    end
     toggle.Visible = compact
     toggle.Text = showProblem and "CODE" or "PROBLEM"
-    title.TextSize = compact and 31 or 44
+    hero.Visible = not compact
+    title.Size = UDim2.fromScale(compact and 0.86 or 0.55, 0.37)
+    intro.Size = UDim2.fromScale(compact and 0.81 or 0.49, 0.15)
+    title.TextSize = compact and 31 or 49
     intro.TextSize = compact and 14 or 17
 end
 shell:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
@@ -189,20 +237,21 @@ leave.Activated:Connect(function() send(state.solved and "Practice" or "Leave") 
 local fight = square(gui, "FightHud", UDim2.fromScale(0.5, 0.055), UDim2.new(0.9, 0, 0, 101), palette.black)
 fight.AnchorPoint = Vector2.new(0.5, 0)
 round(fight, 12)
-outlined(fight, palette.teal, 0.55)
+outlined(fight, palette.amber, 0.55)
 new("UISizeConstraint", fight, {MaxSize = Vector2.new(760, 101)})
 local headline = label(fight, "Match", "", UDim2.fromOffset(12, 5), UDim2.new(1, -24, 0, 29), 16, palette.ink, Enum.TextXAlignment.Center)
 local function meter(name, x, color)
-    local track = square(fight, name, UDim2.new(x, 0, 0, 57), UDim2.new(0.4, 0, 0, 10), palette.tile)
+    local track = square(fight, name, UDim2.new(x, 0, 0, 57), UDim2.new(0.4, 0, 0, 13), palette.tile)
+    track.ScaleType = Enum.ScaleType.Stretch
     round(track, 6)
     local fill = square(track, "Health", UDim2.new(), UDim2.fromScale(1, 1), color)
-    round(fill, 6)
+    fill.ScaleType = Enum.ScaleType.Stretch
     local text = label(fight, name .. "Label", "", UDim2.new(x, 0, 0, 34), UDim2.new(0.4, 0, 0, 20), 13, color)
     return fill, text
 end
-local myBar, myHp = meter("Player", 0.035, palette.teal)
-local enemyBar, enemyHp = meter("Rival", 0.565, palette.orange)
-local event = label(fight, "Event", "", UDim2.fromOffset(8, 70), UDim2.new(1, -16, 0, 26), 13, palette.purple, Enum.TextXAlignment.Center)
+local myBar, myHp = meter("Player", 0.035, palette.amber)
+local enemyBar, enemyHp = meter("Rival", 0.565, palette.oxide)
+local event = label(fight, "Event", "", UDim2.fromOffset(8, 70), UDim2.new(1, -16, 0, 26), 13, palette.gold, Enum.TextXAlignment.Center)
 
 local actions = square(gui, "Actions", UDim2.fromScale(0.5, 0.965), UDim2.new(0.93, 0, 0, 64), palette.black)
 actions.AnchorPoint = Vector2.new(0.5, 1)
@@ -211,7 +260,7 @@ new("UISizeConstraint", actions, {MaxSize = Vector2.new(770, 64)})
 local special
 for index, action in {"Light", "Heavy", "Dash", "Block", "Special"} do
     local texts = {Light = "STRIKE [F]", Heavy = "HEAVY [R]", Dash = "DASH [E]", Block = "BLOCK [G]", Special = "OVERCLOCK [Q]"}
-    local control = button(actions, action, texts[action], UDim2.new((index - 1) / 5, 4, 0, 6), UDim2.new(0.2, -8, 0, 52), action == "Special" and palette.purple or nil)
+    local control = button(actions, action, texts[action], UDim2.new((index - 1) / 5, 4, 0, 6), UDim2.new(0.2, -8, 0, 52), action == "Special" and palette.gold or nil)
     control.Activated:Connect(function() send(action) end)
     if action == "Special" then special = control end
 end
@@ -224,15 +273,15 @@ end)
 local outcome = square(gui, "Outcome", UDim2.fromScale(0.5, 0.5), UDim2.new(0.87, 0, 0, 207), palette.panel)
 outcome.AnchorPoint = Vector2.new(0.5, 0.5)
 round(outcome, 14)
-outlined(outcome, palette.purple, 0.45)
+outlined(outcome, palette.gold, 0.45)
 new("UISizeConstraint", outcome, {MaxSize = Vector2.new(530, 207)})
 local resultTitle = label(outcome, "Winner", "", UDim2.fromOffset(16, 7), UDim2.new(1, -32, 0, 55), 25, palette.ink, Enum.TextXAlignment.Center)
 local stats = label(outcome, "Stats", "", UDim2.fromOffset(16, 65), UDim2.new(1, -32, 0, 76), 15, palette.mute, Enum.TextXAlignment.Center)
-local rematch = button(outcome, "Rematch", "QUEUE REMATCH", UDim2.new(0.14, 0, 0, 150), UDim2.new(0.72, 0, 0, 42), palette.teal)
+local rematch = button(outcome, "Rematch", "QUEUE REMATCH", UDim2.new(0.14, 0, 0, 150), UDim2.new(0.72, 0, 0, 42), palette.amber)
 rematch.Activated:Connect(function() send("Queue") rematch.Text = "QUEUED" end)
 
 local motion = true
-local motionButton = button(banner, "Motion", "FX ON", UDim2.new(0.52, -25, 0, 12), UDim2.fromOffset(58, 28))
+local motionButton = button(banner, "Motion", "FX ON", UDim2.new(0.52, -25, 0, 4), UDim2.fromOffset(58, 44))
 status.Position = UDim2.new(0.62, 0, 0, 0)
 status.Size = UDim2.new(0.38, -15, 1, 0)
 signature.Size = UDim2.new(0.48, -12, 1, 0)
@@ -240,7 +289,7 @@ motionButton.Activated:Connect(function()
     motion = not motion
     motionButton.Text = motion and "FX ON" or "FX OFF"
 end)
-local flash = square(gui, "ImpactFlash", UDim2.new(), UDim2.fromScale(1, 1), palette.purple)
+local flash = square(gui, "ImpactFlash", UDim2.new(), UDim2.fromScale(1, 1), palette.gold)
 flash.BackgroundTransparency = 1
 flash.ZIndex = 0
 local impact = new("Sound", gui, {SoundId = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 0.23})
@@ -298,7 +347,7 @@ local function render(old)
     end
     local running = state.verdict == "Judging..."
     verdict.Text = (state.verdict or "PYTHON 3") .. (state.detail and "\n" .. state.detail or "")
-    verdict.TextColor3 = state.solved and palette.teal or palette.mute
+    verdict.TextColor3 = state.solved and palette.amber or palette.mute
     samples.Visible = coding and phase ~= "Judging" and not running
     submit.Visible = samples.Visible and not state.solved
     leave.Visible = phase == "Practice"
@@ -313,7 +362,7 @@ local function render(old)
         enemyHp.Text = state.opponent .. "   " .. state.enemyHp .. " HP  /  " .. state.enemyWins .. " W"
         event.Text = state.hit or (state.first and ("First AC  /  " .. state.first) or "Base kits only")
         special.Text = state.skill and "OVERCLOCK [Q]" or "OVERCLOCK LOCKED"
-        special.BackgroundTransparency = state.skill and 0 or 0.6
+        special.Active = state.skill == true
         resultTitle.Text = state.result or ""
         stats.Text = string.format("First AC: %s\n%d submissions   /   %d damage",
             state.first and string.format("%s in %.1fs", state.first, state.firstTime) or "No solve",
