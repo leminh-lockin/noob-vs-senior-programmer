@@ -47,7 +47,7 @@ Install Git, Node.js 20 or newer, [Roblox Studio](https://create.roblox.com/docs
 | Block | G |
 | Overclock | Q |
 
-The on-screen buttons also work. Attacks have distinct windups, light strikes alternate arms, and fighters lean, recoil, and fall on a knockout. The FX switch reduces camera and flash effects.
+The on-screen buttons also work. Attacks have distinct windups, light strikes alternate arms, and fighters lean, recoil, and fall on a knockout. Use the standard Roblox drag and zoom controls in every mode. The FX switch reduces screen flashes.
 
 ## Example
 
@@ -78,10 +78,6 @@ The judge binds to localhost for Studio playtests. A Roblox cloud deployment req
 - [ ] Deploy an authenticated production judge
 - [ ] Add more original problems, animation sets, and ranked play
 
-## Art
-
-The local Factory Cartridge workflow, asset catalog, and upload placeholders are documented in the [art report](docs/ART_REPORT.md).
-
 ## Demo
 
-[Code Duel preview and downloads](https://github.com/leminh-lockin/noob-vs-senior-programmer/releases/tag/v0.3.2-preview).
+[Code Duel preview and downloads](https://github.com/leminh-lockin/noob-vs-senior-programmer/releases/tag/v0.4.0-preview).

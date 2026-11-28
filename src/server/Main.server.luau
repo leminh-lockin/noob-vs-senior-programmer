@@ -40,7 +40,7 @@ local function push(player)
         state = {
             phase = stage, round = duel.round, roundId = duel.id,
             deadline = duel.deadline, map = duel.map.model.Name,
-            hp = fighter.hp, enemyHp = opponent.hp, opponent = opponent.name, rival = opponent.character,
+            hp = fighter.hp, enemyHp = opponent.hp, opponent = opponent.name,
             wins = fighter.wins, enemyWins = opponent.wins,
             skill = fighter.skill, hit = fighter.hit, spar = duel.spar,
             rematchQueued = queue[player] ~= nil or botQueue[player] ~= nil,

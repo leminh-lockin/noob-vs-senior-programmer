@@ -16,3 +16,5 @@ On Windows, run the wrapper as `powershell.exe -NoProfile -ExecutionPolicy Remot
 The art settings live in `style.json`. ComfyUI loads SD 1.5 FP16 from `C:/AITools/models/checkpoints`. The background tool uses either an edge-connected color mask or the Apache-2.0 SkyTNT IS-Net ONNX at `C:/AITools/models/rembg/isnet-anime.onnx`. The upscaler validates Vulkan output and falls back to Pillow when the driver fails. Pillow, requests, rembg, and zstandard come from PyPI.
 
 Run `pack_ui.py` without arguments after editing an approved PNG or its JSON sidecar. It rebuilds the local Studio texture module. Keep `CabinetPixels.luau` in sync with the PNGs. Uploaded asset IDs belong in `tools/art/roblox_ids.json`; rerun the packer to propagate them.
+
+Model licenses: [SD 1.5](https://huggingface.co/Comfy-Org/stable-diffusion-1.5), [IS-Net](https://huggingface.co/skytnt/anime-seg), and [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN). Uploadable PNG and FBX sources live in assets/final.
