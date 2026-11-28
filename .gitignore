@@ -16,3 +16,6 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+judge/node_modules/
+code-duel.rbxl
