@@ -5,6 +5,8 @@ local Input = game:GetService("UserInputService")
 local Tween = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
+local StarterGui = game:GetService("StarterGui")
+StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 local Editor = require(script.Parent:WaitForChild("Editor"))
 local channel = ReplicatedStorage:WaitForChild("MatchChannel")
 local state = {phase = "Lobby"}
