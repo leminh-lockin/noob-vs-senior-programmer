@@ -10,8 +10,8 @@ Solo algorithm drills can get repetitive. Code Duel gives both players the same 
 
 1. **Join Duel.** Two queued players spawn at the arena terminals and get the same statement, constraints, samples, and Python starter code.
 2. **Write and judge.** Run the public samples or submit for the full test set. The earliest submission that passes wins by server receipt time. Once the first Accepted verdict arrives, the other player has up to 12 seconds to finish. An earlier submission can still win if its verdict arrives later.
-3. **Fight.** First AC earns one Overclock. Both players can strike, throw a heavy attack, dash, or block. Higher HP wins at the bell. The duel ends at two wins or after three rounds.
-4. **Rematch or practice.** Queue again from the results. Debug Pit and Stack Yard alternate. Solo Practice runs the same judge without a rival or timer.
+3. **Fight.** First AC earns one Overclock. Both players can strike, throw a heavy attack, dash, or block. Time a guard just before a hit to earn a counter. Successive strikes build a short combo bonus. Higher HP wins at the bell. The duel ends at two wins or after three rounds.
+4. **Rematch or practice.** Queue again from the results. Debug Pit and Stack Yard alternate. Solo Practice runs the same judge without a rival or timer. The three Compiler bot difficulties let one player run a full duel against an opponent that codes, strafes, blocks, and dashes.
 
 ![Editor, match server, Python judge, and combat architecture](system-diagram.svg)
 
@@ -34,7 +34,7 @@ Install Git, Node.js 20 or newer, [Roblox Studio](https://create.roblox.com/docs
    rojo build --output code-duel.rbxl
    ```
 
-3. Open `code-duel.rbxl`. In Studio, select **Server & Clients**, set the count to **2**, and press Play. Click **Join Duel** in both player windows. For solo practice, start a single client and choose **Solo Practice**. If using a different place, enable **Allow HTTP Requests** in its security settings. [Studio multiplayer testing](https://create.roblox.com/docs/studio/testing-modes)
+3. Open `code-duel.rbxl`. In Studio, select **Server & Clients**, set the count to **2**, and press Play. Click **Join Duel** in both player windows. For a solo duel, start a single client and choose **Rookie Bot**, **Rival Bot**, or **Expert Bot**. Choose **Solo Practice** to work on code without combat. If using a different place, enable **Allow HTTP Requests** in its security settings. [Studio multiplayer testing](https://create.roblox.com/docs/studio/testing-modes)
 4. Write code in the editor, select **Run Samples**, and then **Submit**. The editor has line numbers, highlighting, and auto-indent. On smaller screens, use the **Problem / Code** tab to switch panels.
 
 | Action | Keyboard |
@@ -71,10 +71,15 @@ The judge binds to localhost for Studio playtests. A Roblox cloud deployment req
 - [x] Award Overclock by earliest accepted submission time
 - [x] Add best-of-three combat, block, dash, and rematch
 - [x] Rebuild Debug Pit and Stack Yard
-- [x] Add solo practice
+- [x] Add solo practice and three Compiler bot difficulties
+- [x] Ship Factory Cartridge art, local textures, and responsive controls
 - [ ] Deploy an authenticated production judge
 - [ ] Add more original problems, animation sets, and ranked play
 
+## Art
+
+The local Factory Cartridge workflow, asset catalog, and upload placeholders are documented in the [art report](docs/ART_REPORT.md).
+
 ## Demo
 
-[Code Duel preview and downloads](https://github.com/leminh-lockin/noob-vs-senior-programmer/releases/tag/v0.2.0-preview).
+[Code Duel preview and downloads](https://github.com/leminh-lockin/noob-vs-senior-programmer/releases/tag/v0.3.0-preview).
