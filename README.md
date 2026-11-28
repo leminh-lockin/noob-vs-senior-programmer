@@ -1,67 +1,80 @@
 # Noob vs Senior Programmer
 
-A Roblox 1v1 fighting game where answering programming questions unlocks special attacks.
+Race a friend to an Accepted Python submission, then spend the advantage in a Roblox arena duel.
 
 ## The Problem
 
-Practicing algorithms alone can get repetitive. Short quiz rounds give two friends a reason to work through a question, then let them use the answer to get an advantage in a fight.
+Solo algorithm drills can get repetitive. Code Duel gives both players the same small programming problem and puts the winner of that race in the arena with a stronger opening move.
 
 ## How It Works
 
-Two players start with 100 HP. Each player has 10 seconds to choose Easy or Medium, with Easy selected by default. The server draws an unused question for each player. They have up to 25 seconds to answer before combat starts. A correct Easy answer earns **Double Slap**. A correct Medium answer earns **Divide by Two**.
+1. **Join Duel.** Two queued players spawn at the arena terminals and get the same statement, constraints, samples, and Python starter code.
+2. **Write and judge.** Run the public samples or submit for the full test set. The earliest submission that passes wins by server receipt time. Once the first Accepted verdict arrives, the other player has up to 12 seconds to finish. An earlier submission can still win if its verdict arrives later.
+3. **Fight.** First AC earns one Overclock. Both players can strike, throw a heavy attack, dash, or block. Higher HP wins at the bell. The duel ends at two wins or after three rounds.
+4. **Rematch or practice.** Queue again from the results. Debug Pit and Stack Yard alternate. Solo Practice runs the same judge without a rival or timer.
 
-Combat lasts up to 45 seconds. Move within range and press **F** for a basic Slap or **Q** for the earned special. The on-screen buttons work too. A special is spent when it lands, and an unused special expires at the end of the round. HP carries into the next round. A knockout or departure ends the match early. After five rounds the player with more HP wins, and equal HP is a draw. The next match starts automatically and uses the other arena.
+![Editor, match server, Python judge, and combat architecture](system-diagram.svg)
 
-![System diagram showing both HUDs, the match controller, the question bank, and combat](system-diagram.svg)
+## Run Locally
 
-The server validates actions against the current round and timer. Both clients see the current HP and outcome, while each sees only their own question and skill.
+Install Git, Node.js 20 or newer, [Roblox Studio](https://create.roblox.com/docs/studio/setup), and the [Rojo 7 CLI](https://rojo.space/docs/v7/getting-started/installation/#installing-the-server).
 
-## Tech Stack and Storage
-
-| Area | Choice |
-| --- | --- |
-| game and scripting | Roblox Studio and Luau |
-| local build | Rojo 7 |
-| networking | Roblox RemoteEvent |
-| questions | Server-only `QuestionBank` ModuleScript |
-| HP, unlocks, and match progress | Temporary server memory |
-| external services and database | None |
-
-## Run in Roblox Studio
-
-Install [Git](https://git-scm.com/downloads), [Roblox Studio](https://create.roblox.com/docs/studio/setup), and the [Rojo 7 CLI](https://rojo.space/docs/v7/getting-started/installation/#installing-the-server). Sign in to Studio and put the Rojo executable on your PATH.
-
-1. Clone and build from a terminal.
+1. Clone the repo and start the judge. Leave this terminal open.
 
    ```sh
    git clone https://github.com/leminh-lockin/noob-vs-senior-programmer.git
-   cd noob-vs-senior-programmer
-   rojo build --output build.rbxl
+   cd noob-vs-senior-programmer/judge
+   npm ci
+   npm start
    ```
 
-2. Open `build.rbxl` with **File > Open from File** in Studio.
-3. In the Studio test controls, choose **Server & Clients**, set the player count to **2**, and press Play. Use the two client windows to play. The server window shows the simulation. [Roblox Studio testing modes](https://create.roblox.com/docs/studio/testing-modes)
-4. Both clients can choose and answer independently. Move with the normal Roblox controls and use the attack buttons or **F** and **Q**.
+2. Open a second terminal in the repository root and build the place.
 
-### Example Round
+   ```sh
+   rojo build --output code-duel.rbxl
+   ```
 
-- **Input** Both players pick a difficulty. One player picks Easy and sees "A loop visits each of n array elements exactly once. Its time complexity is:". They select **O(n)**.
-- **Output** The combat HUD offers **Double Slap**. If that player moves within range and presses **Q**, a clear hit deals 15 damage, bringing a full-health opponent from 100 HP to 85 HP. The special button then shows **No special available**.
+3. Open `code-duel.rbxl`. In Studio, select **Server & Clients**, set the count to **2**, and press Play. Click **Join Duel** in both player windows. For solo practice, start a single client and choose **Solo Practice**. If using a different place, enable **Allow HTTP Requests** in its security settings. [Studio multiplayer testing](https://create.roblox.com/docs/studio/testing-modes)
+4. Write code in the editor, select **Run Samples**, and then **Submit**. The editor has line numbers, highlighting, and auto-indent. On smaller screens, use the **Problem / Code** tab to switch panels.
 
-### Changes From the Plan
+| Action | Keyboard |
+| --- | --- |
+| Quick Strike | F |
+| Heavy Breaker | R |
+| Dash | E |
+| Block | G |
+| Overclock | Q |
 
-The MVP keeps both difficulty tiers and both planned specials. Difficulty selection gets its own short timer, and a new match starts automatically after the result screen. Stack Yard is the first map added from the Schedule quadrant.
+The on-screen buttons also work. The FX switch reduces camera and flash effects.
+
+## Example
+
+For **Neon Checksum**, input `5` followed by `4 -3 6 5 8` produces `18`.
+
+```python
+n = int(input())
+values = list(map(int, input().split()))
+print(sum(value for value in values if value % 2 == 0))
+```
+
+**Run Samples** returns **Samples passed**. **Submit** checks the remaining cases and returns **Accepted**. The earliest accepted submission unlocks **Overclock**.
+
+## Tech Stack and Storage
+
+Roblox Studio and Luau run the editor, arena, and match server. The local Node.js judge runs Python through Pyodide in timed workers. It supports common contest syntax and built-ins. Imports, private attributes, and file or network APIs are unavailable to submissions. Test cases live in the judge, and match and practice data live in temporary server memory.
+
+The judge binds to localhost for Studio playtests. A Roblox cloud deployment requires a separately hosted judge with server authentication, stronger process isolation, and private ranked test data.
 
 ## Roadmap
 
-- [x] Build the Debug Pit arena with separate fighter spawns
-- [x] Draw random Easy and Medium questions and validate answers on the server
-- [x] Unlock Double Slap and Divide by Two
-- [x] Add HP, basic damage, round timers, and match results
-- [x] Add Stack Yard with cover and alternate maps between matches
-- [ ] Add hard questions and ultimate attacks
-- [ ] Add Edge Case Grenades
+- [x] Replace the quiz with a Python editor, samples, and judged submissions
+- [x] Award Overclock by earliest accepted submission time
+- [x] Add best-of-three combat, block, dash, and rematch
+- [x] Rebuild Debug Pit and Stack Yard
+- [x] Add solo practice
+- [ ] Deploy an authenticated production judge
+- [ ] Add more original problems, animation sets, and ranked play
 
 ## Demo
 
-[Download the Studio place and demo files](https://github.com/leminh-lockin/noob-vs-senior-programmer/releases/tag/v0.1.0).
+[Code Duel preview and downloads](https://github.com/leminh-lockin/noob-vs-senior-programmer/releases/tag/v0.2.0-preview).
