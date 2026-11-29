@@ -1,4 +1,4 @@
--- Game feel: hit sparks, floating damage numbers, camera shake, announcer banners, confetti, and sounds.
+-- Game feel: hit sparks, floating damage numbers, announcer banners, confetti, and sounds.
 local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
 local SoundService = game:GetService("SoundService")
@@ -9,8 +9,6 @@ local Juice = {motion = true}
 local player = Players.LocalPlayer
 local gui
 local banners
-local shakeUntil, shakeStrength, shakeDuration = 0, 0, 0.0001
-local punch = 0
 local random = Random.new()
 
 local sounds = {
@@ -49,28 +47,6 @@ function Juice.init(screen)
     banners = Ui.new("Frame", gui, {
         Name = "Banners", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 50,
     })
-end
-
-function Juice.shake(strength, duration)
-    if not Juice.motion then return end
-    if strength >= shakeStrength * math.max(0, (shakeUntil - os.clock()) / shakeDuration) then
-        shakeStrength, shakeDuration = strength, duration
-        shakeUntil = os.clock() + duration
-    end
-end
-
-function Juice.punch(amount)
-    if Juice.motion then punch = math.max(punch, amount) end
-end
-
--- Offset applied by the HUD camera each frame.
-function Juice.cameraOffset(dt)
-    punch = math.max(0, punch - dt * 30)
-    local left = shakeUntil - os.clock()
-    if left <= 0 then return CFrame.identity, punch end
-    local power = shakeStrength * (left / shakeDuration)
-    return CFrame.new(random:NextNumber(-1, 1) * power, random:NextNumber(-1, 1) * power, 0)
-        * CFrame.Angles(0, 0, math.rad(random:NextNumber(-1, 1) * power * 2)), punch
 end
 
 -- Big centred announcer text. Returns the label so callers can chain.
@@ -300,17 +276,11 @@ function Juice.combat(kind, data)
         end
         Juice.sound(data.guarded and "block" or data.action == "Special" and "special" or data.action == "Heavy" and "heavy" or "hit")
         if victim == mine then
-            Juice.shake(data.guarded and 0.25 or big and 1.1 or 0.5, big and 0.35 or 0.2)
             Juice.flash(C.red, data.guarded and 0.08 or big and 0.3 or 0.16)
             if not data.guarded then Juice.sound("ouch") end
-        elseif attacker == mine then
-            Juice.shake(big and 0.6 or 0.22, 0.16)
-            Juice.punch(big and 6 or 2.5)
         end
         if data.knockout then
             Juice.sound("oof", 1)
-            Juice.shake(1.6, 0.6)
-            Juice.punch(10)
             task.delay(0.12, function()
                 Juice.banner("K.O.!", C.red, {hold = 1.2, sub = attacker == mine and "WHAT A FINISHER!" or victim == mine and "OUCH... SHAKE IT OFF" or nil})
             end)
@@ -326,7 +296,6 @@ function Juice.combat(kind, data)
         Juice.sound("ding")
         if data.character == mine then
             Juice.flash(C.gold, 0.2)
-            Juice.punch(4)
         end
     elseif kind == "whiff" then
         Juice.popup(data.character, data.text, C.mute, 30)

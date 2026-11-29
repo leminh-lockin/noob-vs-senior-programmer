@@ -30,8 +30,6 @@ I want to build **Noob vs Senior Programmer**, a Roblox 1v1 fighting game where 
 - Libraries, Packages, and Tools: Roblox Studio, Roblox built-in services, RemoteEvents, Roblox UI components, Roblox built-in physics, Git and GitHub.
 - Visual Studio Code and Rojo.
 
-I do not plan to use external libraries or AI APIs for the MVP.
-
 ## 2.3: Chunked Build Plan
 
 1. Set up the project and GitHub repository

@@ -58,7 +58,7 @@ end
 local function rewardToasts(rewards)
     for index, gained in rewards or {} do
         task.delay(index * 0.35, function()
-            toast(string.format("✨ +%d XP   🪙 +%d   %s", gained.xp, gained.coins, gained.label or ""), C.violet, 2.6)
+            toast(string.format("+%d XP   +%d   %s", gained.xp, gained.coins, gained.label or ""), C.violet, 2.6)
             Juice.sound("ding", 1 + index * 0.08)
             if gained.levelUp then
                 task.delay(0.4, function()
@@ -97,9 +97,9 @@ Ui.stroke(xpTrack, C.line, 2)
 local xpFill = new("Frame", xpTrack, {BackgroundColor3 = C.violet, Size = UDim2.fromScale(0, 1), ZIndex = 3})
 Ui.corner(xpFill, UDim.new(1, 0))
 Ui.gradient(xpFill, Ui.lighten(C.violet, 0.4), C.violet)
-local walletText = text(profileFace, {text = "🪙 0    🔥 0    🏆 0", size = 16, color = C.mute, position = UDim2.fromOffset(86, 56), dimensions = UDim2.new(1, -96, 0, 22), z = 2, wrap = false})
+local walletText = text(profileFace, {text = "0 coins / 0 streak / 0 wins", size = 16, color = C.mute, position = UDim2.fromOffset(86, 56), dimensions = UDim2.new(1, -96, 0, 22), z = 2, wrap = false})
 
-local onlinePill, onlineText = Ui.pill(lobby, {text = "🟢 1 online", color = C.card, anchor = Vector2.new(1, 0), position = UDim2.new(1, -18, 0, 20), dimensions = UDim2.fromOffset(150, 34), textSize = 16})
+local onlinePill, onlineText = Ui.pill(lobby, {text = "1 online", color = C.card, anchor = Vector2.new(1, 0), position = UDim2.new(1, -18, 0, 20), dimensions = UDim2.fromOffset(150, 34), textSize = 16})
 
 -- Logo.
 local logo = new("Frame", lobby, {Name = "Logo", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.29, 0.44), Size = UDim2.fromOffset(520, 330)})
@@ -145,10 +145,10 @@ local function modeButton(order, icon, words, sub, color, height)
     object.title, object.caption, object.icon = title, caption, iconLabel
     return object
 end
-local sparButton = modeButton(1, "⚡", "QUICK SPAR", "Instant bot fight · Overclock ready", C.green, 84)
-local pvpButton = modeButton(2, "⚔️", "PVP DUEL", "Race a friend to Accepted, then fight", C.pink)
+local sparButton = modeButton(1, ">>", "QUICK SPAR", "Instant bot fight · Overclock ready", C.green, 84)
+local pvpButton = modeButton(2, "VS", "PVP DUEL", "Race a friend to Accepted, then fight", C.pink)
 local botRow = new("Frame", modeList, {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 92), LayoutOrder = 3, ZIndex = 3})
-text(botRow, {text = "🤖  CHALLENGE A COMPILER BOT", size = 16, color = C.mute, dimensions = UDim2.new(1, 0, 0, 22), z = 3})
+text(botRow, {text = "CHALLENGE A COMPILER BOT", size = 16, color = C.mute, dimensions = UDim2.new(1, 0, 0, 22), z = 3})
 local botButtons = {}
 for index, info in {{"Rookie", "★", C.cyan}, {"Rival", "★★", C.orange}, {"Expert", "★★★", C.red}} do
     local object = Ui.button(botRow, {text = string.upper(info[1]), color = info[3], position = UDim2.new((index - 1) / 3, index == 1 and 0 or 4, 0, 26),
@@ -159,7 +159,7 @@ for index, info in {{"Rookie", "★", C.cyan}, {"Rival", "★★", C.orange}, {"
     object.Activated:Connect(function() send("Bot", info[1]) end)
     botButtons[index] = object
 end
-local practiceButton = modeButton(4, "📘", "SOLO PRACTICE", "No timer, no rival - just you and the judge", C.blue, 72)
+local practiceButton = modeButton(4, "PY", "SOLO PRACTICE", "No timer, no rival - just you and the judge", C.blue, 72)
 
 sparButton.Activated:Connect(function() send(state.botQueued and "Leave" or "Spar") end)
 pvpButton.Activated:Connect(function() send(state.queued and "Leave" or "Queue") end)
@@ -168,14 +168,14 @@ practiceButton.Activated:Connect(function() send("Practice") end)
 -- How to play.
 local steps = new("Frame", lobby, {Name = "Steps", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(760, 44)})
 new("UIListLayout", steps, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center})
-for index, words in {"1  ✍️  Write Python", "2  ✅  First AC wins Overclock", "3  🥊  Fight · F R E G Q"} do
+for index, words in {"1  Write Python", "2  First AC wins Overclock", "3  Fight · F R E G Q"} do
     local pill = Ui.pill(steps, {text = words, color = index == 2 and C.violet or C.card, auto = Enum.AutomaticSize.X, dimensions = UDim2.fromOffset(0, 38), textSize = 17, order = index})
 end
 
 -- Matchmaking overlay.
 local searching = new("Frame", lobby, {Name = "Searching", BackgroundColor3 = C.void, BackgroundTransparency = 0.35, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 20})
 local searchCard, searchFace = Ui.card(searching, {anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), dimensions = UDim2.fromOffset(400, 250), color = C.card, z = 21})
-local spinner = text(searchFace, {text = "⚙️", size = 64, align = Enum.TextXAlignment.Center, position = UDim2.fromOffset(0, 18), dimensions = UDim2.new(1, 0, 0, 70), z = 22, outline = false})
+local spinner = text(searchFace, {text = "...", size = 54, align = Enum.TextXAlignment.Center, position = UDim2.fromOffset(0, 18), dimensions = UDim2.new(1, 0, 0, 70), z = 22, outline = false})
 local searchTitle = text(searchFace, {text = "FINDING A RIVAL", font = F.display, size = 32, align = Enum.TextXAlignment.Center, position = UDim2.fromOffset(0, 92), dimensions = UDim2.new(1, 0, 0, 38), z = 22, outline = 3})
 local searchHint = text(searchFace, {text = "Ask a friend to press PVP DUEL", size = 16, color = C.mute, align = Enum.TextXAlignment.Center, position = UDim2.fromOffset(20, 132), dimensions = UDim2.new(1, -40, 0, 24), z = 22})
 local cancelSearch = Ui.button(searchFace, {text = "CANCEL", color = C.red, anchor = Vector2.new(0.5, 0), position = UDim2.new(0.5, 0, 0, 172), dimensions = UDim2.fromOffset(180, 56), z = 22})
@@ -191,14 +191,14 @@ local roundPill, roundText = Ui.pill(header, {text = "ROUND 1", color = C.violet
 roundText.FontFace = F.display
 local problemTitle = text(header, {text = "", font = F.display, size = 28, position = UDim2.fromOffset(134, 0), dimensions = UDim2.new(0.5, -134, 1, 0), z = 3, outline = 3, wrap = false})
 problemTitle.TextTruncate = Enum.TextTruncate.AtEnd
-local rivalChip, rivalText = Ui.pill(header, {text = "🤖 Rival coding...", color = C.card, anchor = Vector2.new(1, 0), position = UDim2.new(1, -236, 0, 0), dimensions = UDim2.fromOffset(220, 40), textSize = 16, z = 3})
+local rivalChip, rivalText = Ui.pill(header, {text = "Rival coding...", color = C.card, anchor = Vector2.new(1, 0), position = UDim2.new(1, -236, 0, 0), dimensions = UDim2.fromOffset(220, 40), textSize = 16, z = 3})
 local timerHolder = new("Frame", header, {BackgroundColor3 = C.void, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(224, 40), ZIndex = 3})
 Ui.corner(timerHolder, UDim.new(1, 0))
 Ui.stroke(timerHolder, C.line, 3)
 local timerFill = new("Frame", timerHolder, {BackgroundColor3 = C.lime, Size = UDim2.fromScale(1, 1), ZIndex = 3})
 Ui.corner(timerFill, UDim.new(1, 0))
 Ui.gradient(timerFill, Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 200))
-local timerText = text(timerHolder, {text = "⏱ 100s", size = 21, align = Enum.TextXAlignment.Center, z = 5, outline = 3})
+local timerText = text(timerHolder, {text = "100s", size = 21, align = Enum.TextXAlignment.Center, z = 5, outline = 3})
 
 local body = new("Frame", shell, {Name = "Body", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 72), Size = UDim2.new(1, -32, 1, -150), ZIndex = 2})
 local problemHolder, problemFace = Ui.card(body, {name = "Problem", dimensions = UDim2.new(0.38, -8, 1, 0), color = C.card, radius = 16, z = 2})
@@ -222,14 +222,14 @@ local function section(order, heading, color)
 end
 local statementText = section(2, nil)
 statementText.TextSize = 19
-local inputText = section(3, "📥 INPUT", C.cyan)
-local outputText = section(4, "📤 OUTPUT", C.pink)
+local inputText = section(3, "INPUT", C.cyan)
+local outputText = section(4, "OUTPUT", C.pink)
 local sampleHolder = new("Frame", statement, {BackgroundColor3 = C.void, Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 5, ZIndex = 3})
 Ui.corner(sampleHolder, 12)
 Ui.stroke(sampleHolder, C.violet, 2, 0.4)
 Ui.padding(sampleHolder, 10)
 new("UIListLayout", sampleHolder, {Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder})
-text(sampleHolder, {text = "🧪 SAMPLE", size = 15, color = C.gold, dimensions = UDim2.new(1, 0, 0, 20), z = 4})
+text(sampleHolder, {text = "SAMPLE", size = 15, color = C.gold, dimensions = UDim2.new(1, 0, 0, 20), z = 4})
 local sampleText = text(sampleHolder, {text = "", size = 16, font = F.mono, color = C.text, dimensions = UDim2.new(1, 0, 0, 0), auto = Enum.AutomaticSize.Y, z = 4, outline = false, rich = true, valign = Enum.TextYAlignment.Top})
 sampleText.LayoutOrder = 2
 
@@ -244,7 +244,7 @@ for index, color in {C.red, C.gold, C.lime} do
 end
 local tab = new("Frame", titleBar, {BackgroundColor3 = Color3.fromRGB(16, 13, 36), Position = UDim2.fromOffset(84, 6), Size = UDim2.fromOffset(150, 32), ZIndex = 4})
 Ui.corner(tab, 10)
-text(tab, {text = "🐍 solution.py", size = 15, color = C.gold, align = Enum.TextXAlignment.Center, z = 5, outline = false})
+text(tab, {text = "solution.py", size = 15, color = C.gold, align = Enum.TextXAlignment.Center, z = 5, outline = false})
 local langPill = text(titleBar, {text = "PYTHON 3", size = 13, color = C.dim, align = Enum.TextXAlignment.Right, position = UDim2.new(0, 0, 0, 0), dimensions = UDim2.new(1, -14, 1, 0), z = 4, outline = false})
 
 local scrolling = new("ScrollingFrame", editorFace, {
@@ -315,12 +315,12 @@ local footer = new("Frame", shell, {Name = "Footer", BackgroundTransparency = 1,
 local verdictPill = new("Frame", footer, {BackgroundColor3 = C.card, Size = UDim2.new(0.38, -8, 0, 54), ZIndex = 3})
 Ui.corner(verdictPill, 14)
 Ui.stroke(verdictPill, C.line, 3)
-local verdictIcon = text(verdictPill, {text = "🐍", size = 26, align = Enum.TextXAlignment.Center, dimensions = UDim2.new(0, 48, 1, 0), z = 4, outline = false})
+local verdictIcon = text(verdictPill, {text = "PY", size = 17, align = Enum.TextXAlignment.Center, dimensions = UDim2.new(0, 48, 1, 0), z = 4, outline = false})
 local verdictTitle = text(verdictPill, {text = "READY TO CODE", size = 19, position = UDim2.fromOffset(48, 4), dimensions = UDim2.new(1, -56, 0, 24), z = 4, wrap = false})
 local verdictDetail = text(verdictPill, {text = "Run the samples, then submit", size = 13, color = C.mute, font = F.body, position = UDim2.fromOffset(48, 27), dimensions = UDim2.new(1, -56, 0, 22), z = 4, outline = false})
 verdictDetail.TextTruncate = Enum.TextTruncate.AtEnd
-local runButton = Ui.button(footer, {text = "RUN", icon = "▶", color = C.cyan, textColor = C.text, position = UDim2.fromScale(0.39, 0), dimensions = UDim2.new(0.18, -4, 0, 58), z = 3})
-local submitButton = Ui.button(footer, {text = "SUBMIT", icon = "🚀", color = C.green, position = UDim2.fromScale(0.58, 0), dimensions = UDim2.new(0.2, -4, 0, 58), z = 3})
+local runButton = Ui.button(footer, {text = "RUN", color = C.cyan, textColor = C.text, position = UDim2.fromScale(0.39, 0), dimensions = UDim2.new(0.18, -4, 0, 58), z = 3})
+local submitButton = Ui.button(footer, {text = "SUBMIT", color = C.green, position = UDim2.fromScale(0.58, 0), dimensions = UDim2.new(0.2, -4, 0, 58), z = 3})
 local toggleButton = Ui.button(footer, {text = "PROBLEM", color = C.violet, position = UDim2.fromScale(0.79, 0), dimensions = UDim2.new(0.1, -4, 0, 58), z = 3, textSize = 16})
 local exitButton = Ui.button(footer, {text = "FORFEIT", color = C.red, position = UDim2.fromScale(0.9, 0), dimensions = UDim2.new(0.1, 0, 0, 58), z = 3, textSize = 16})
 
@@ -391,7 +391,7 @@ local function plate(side)
     Ui.stroke(ring, C.line, 3)
     local picture = new("ImageLabel", ring, {BackgroundColor3 = C.raised, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), ZIndex = 4})
     Ui.corner(picture, UDim.new(1, 0))
-    local botFace = text(picture, {text = "🤖", size = 40, align = Enum.TextXAlignment.Center, z = 5, outline = false})
+    local botFace = text(picture, {text = "BOT", size = 18, align = Enum.TextXAlignment.Center, z = 5, outline = false})
     botFace.Visible = false
     local name = text(holder, {text = "", size = 22, align = mirrored and Enum.TextXAlignment.Right or Enum.TextXAlignment.Left,
         position = UDim2.new(0, mirrored and 0 or 86, 0, 0), dimensions = UDim2.new(1, -86, 0, 28), wrap = false, z = 3, outline = 3})
@@ -422,7 +422,7 @@ local function plate(side)
         stars[index] = text(pips, {text = "★", size = 26, color = C.void, dimensions = UDim2.fromOffset(26, 26), align = Enum.TextXAlignment.Center, z = 4, outline = 2})
         stars[index].LayoutOrder = mirrored and (3 - index) or index
     end
-    local overclock, overclockText = Ui.pill(pips, {text = "⚡ OVERCLOCK", color = C.gold, textColor = C.line, dimensions = UDim2.fromOffset(120, 24), textSize = 13, z = 4, order = mirrored and 0 or 5})
+    local overclock, overclockText = Ui.pill(pips, {text = "OVERCLOCK", color = C.gold, textColor = C.line, dimensions = UDim2.fromOffset(120, 24), textSize = 13, z = 4, order = mirrored and 0 or 5})
     overclockText:FindFirstChildOfClass("UIStroke").Enabled = false
     overclock.Visible = false
     local object = {holder = holder, picture = picture, bot = botFace, name = name, fill = fill, ghost = ghost, hp = hpText, stars = stars,
@@ -476,7 +476,7 @@ comboNumber.Rotation = -8
 Ui.gradient(comboNumber, Ui.lighten(C.gold, 0.5), C.orange)
 local comboWord = text(comboHolder, {text = "COMBO!", font = F.display, size = 34, color = C.text, position = UDim2.fromOffset(16, 78), dimensions = UDim2.new(1, 0, 0, 36), outline = 4})
 comboWord.Rotation = -8
-local counterBadge, counterText = Ui.pill(fight, {text = "🔄 COUNTER READY +8", color = C.pink, anchor = Vector2.new(0.5, 1), position = UDim2.new(0.5, 0, 1, -150), dimensions = UDim2.fromOffset(240, 36), textSize = 17})
+local counterBadge, counterText = Ui.pill(fight, {text = "COUNTER READY +8", color = C.pink, anchor = Vector2.new(0.5, 1), position = UDim2.new(0.5, 0, 1, -150), dimensions = UDim2.fromOffset(240, 36), textSize = 17})
 counterBadge.Visible = false
 
 -- Ability buttons.
@@ -484,14 +484,14 @@ local abilityBar = new("Frame", fight, {Name = "Abilities", BackgroundTransparen
 new("UIListLayout", abilityBar, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 14), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder})
 local abilities = {}
 local abilitySpecs = {
-    {"Light", "👊", "STRIKE", "F", C.cyan},
-    {"Heavy", "💥", "HEAVY", "R", C.orange},
-    {"Dash", "💨", "DASH", "E", C.lime},
-    {"Block", "🛡️", "BLOCK", "G", C.blue},
-    {"Special", "⚡", "OVERCLOCK", "Q", C.gold},
+    {"Light", "F", "STRIKE", C.cyan},
+    {"Heavy", "R", "HEAVY", C.orange},
+    {"Dash", "E", "DASH", C.lime},
+    {"Block", "G", "BLOCK", C.blue},
+    {"Special", "Q", "OVERCLOCK", C.gold},
 }
 for index, spec in abilitySpecs do
-    local action, icon, words, key, color = spec[1], spec[2], spec[3], spec[4], spec[5]
+    local action, key, words, color = table.unpack(spec)
     local size = action == "Special" and 96 or 80
     local holder = new("Frame", abilityBar, {BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size + 22), LayoutOrder = index})
     local scale = new("UIScale", holder)
@@ -505,13 +505,9 @@ for index, spec in abilitySpecs do
         ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(225, 225, 225)),
         ColorSequenceKeypoint.new(1, Color3.fromRGB(165, 165, 175)),
     }), nil, 90)
-    local glyph = text(face, {text = icon, size = action == "Special" and 46 or 38, align = Enum.TextXAlignment.Center, z = 5, outline = false})
+    local glyph = text(face, {text = key, size = action == "Special" and 46 or 38, align = Enum.TextXAlignment.Center, z = 5, outline = false})
     local shade = new("Frame", face, {BackgroundColor3 = C.void, BackgroundTransparency = 0.25, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), ZIndex = 6, BorderSizePixel = 0})
     local timer = text(face, {text = "", font = F.display, size = 30, align = Enum.TextXAlignment.Center, z = 7, outline = 3})
-    local keyBadge = new("Frame", holder, {BackgroundColor3 = C.text, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -4), Size = UDim2.fromOffset(28, 28), ZIndex = 8})
-    Ui.corner(keyBadge, 8)
-    Ui.stroke(keyBadge, C.line, 2.5)
-    text(keyBadge, {text = key, size = 17, color = C.line, align = Enum.TextXAlignment.Center, z = 9, outline = false})
     local caption = text(holder, {text = words, size = 15, align = Enum.TextXAlignment.Center, position = UDim2.new(0, -10, 0, size + 4), dimensions = UDim2.new(1, 20, 0, 20), z = 3, outline = 2.5, wrap = false})
     local rainbow
     if action == "Special" then
@@ -559,7 +555,7 @@ local function updateAbilities()
         local locked = action == "Special" and not state.skill
         if locked then
             object.shade.Size = UDim2.fromScale(1, 1)
-            object.timer.Text = "🔒"
+            object.timer.Text = "-"
         elseif left > 0 then
             object.shade.Size = UDim2.fromScale(1, math.clamp(left / object.total, 0, 1))
             object.timer.Text = left >= 1 and tostring(math.ceil(left)) or ""
@@ -590,11 +586,11 @@ local scoreLine = text(resultFace, {text = "2 - 1", font = F.display, size = 54,
 local statGrid = new("Frame", resultFace, {BackgroundTransparency = 1, Position = UDim2.fromOffset(24, 142), Size = UDim2.new(1, -48, 0, 150), ZIndex = 3})
 local resultGrid = new("UIGridLayout", statGrid, {CellSize = UDim2.new(0.5, -6, 0, 68), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder})
 local statTiles = {}
-for index, info in {{"💥", "DAMAGE"}, {"🔥", "BEST COMBO"}, {"✅", "FIRST AC"}, {"📨", "SUBMISSIONS"}} do
+for index, info in {{"DMG", "DAMAGE"}, {"x", "BEST COMBO"}, {"AC", "FIRST AC"}, {"#", "SUBMISSIONS"}} do
     local tile = new("Frame", statGrid, {BackgroundColor3 = C.raised, LayoutOrder = index, ZIndex = 3})
     Ui.corner(tile, 14)
     Ui.stroke(tile, C.line, 2.5)
-    text(tile, {text = info[1], size = 30, align = Enum.TextXAlignment.Center, dimensions = UDim2.new(0, 56, 1, 0), z = 4, outline = false})
+    text(tile, {text = info[1], size = 16, align = Enum.TextXAlignment.Center, dimensions = UDim2.new(0, 56, 1, 0), z = 4, outline = false})
     text(tile, {text = info[2], size = 14, color = C.mute, position = UDim2.fromOffset(56, 8), dimensions = UDim2.new(1, -62, 0, 18), z = 4})
     statTiles[index] = text(tile, {text = "0", size = 26, position = UDim2.fromOffset(56, 28), dimensions = UDim2.new(1, -62, 0, 32), z = 4, wrap = false})
 end
@@ -606,74 +602,34 @@ local resultXpFill = new("Frame", resultXpTrack, {BackgroundColor3 = C.violet, S
 Ui.corner(resultXpFill, UDim.new(1, 0))
 Ui.gradient(resultXpFill, Ui.lighten(C.violet, 0.45), C.violet)
 local resultLevel = text(resultXpTrack, {text = "LV 1", size = 15, align = Enum.TextXAlignment.Center, z = 5})
-local rematchButton = Ui.button(resultFace, {text = "REMATCH", icon = "🔁", color = C.green, position = UDim2.new(0, 40, 1, -98), dimensions = UDim2.new(0.55, -50, 0, 70), textSize = 24, z = 3})
-local lobbyButton = Ui.button(resultFace, {text = "LOBBY", icon = "🏠", color = C.violet, position = UDim2.new(0.55, 0, 1, -98), dimensions = UDim2.new(0.45, -40, 0, 70), textSize = 24, z = 3})
+local rematchButton = Ui.button(resultFace, {text = "REMATCH", color = C.green, position = UDim2.new(0, 40, 1, -98), dimensions = UDim2.new(0.55, -50, 0, 70), textSize = 24, z = 3})
+local lobbyButton = Ui.button(resultFace, {text = "LOBBY", color = C.violet, position = UDim2.new(0.55, 0, 1, -98), dimensions = UDim2.new(0.45, -40, 0, 70), textSize = 24, z = 3})
 rematchButton.Activated:Connect(function() send("Queue") end)
 lobbyButton.Activated:Connect(function() send("Leave") end)
 
 -- SETTINGS
-local fxButton = Ui.button(gui, {text = "FX ON", icon = "✨", color = C.card, anchor = Vector2.new(1, 1), position = UDim2.new(1, -14, 1, -14), dimensions = UDim2.fromOffset(118, 50), textSize = 16, z = 30})
+local fxButton = Ui.button(gui, {text = "FX ON", color = C.card, anchor = Vector2.new(1, 1), position = UDim2.new(1, -14, 1, -14), dimensions = UDim2.fromOffset(118, 50), textSize = 16, z = 30})
 fxButton.Activated:Connect(function()
     Juice.motion = not Juice.motion
     fxButton:setText(Juice.motion and "FX ON" or "FX OFF")
-end)
-
--- CAMERA
-local combatCamera = false
-local startingFov
-local cameraBase = CFrame.identity
-local cameraPhases = {Ready = true, Combat = true, Round = true, Result = true}
-RunService.RenderStepped:Connect(function(dt)
-    local phase = state.phase
-    local camera = workspace.CurrentCamera
-    if not camera then return end
-    if not cameraPhases[phase] then
-        if combatCamera then
-            combatCamera = false
-            camera.CameraType = Enum.CameraType.Custom
-            camera.FieldOfView = startingFov or 70
-        end
-        return
-    end
-    local playerRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-    if not playerRoot then return end
-    local rivalRoot = state.rival and state.rival:FindFirstChild("HumanoidRootPart")
-    local other = rivalRoot and rivalRoot.Position or playerRoot.Position + playerRoot.CFrame.LookVector * 12
-    local distance = (other - playerRoot.Position).Magnitude
-    local center = (other + playerRoot.Position) / 2 + Vector3.new(0, 1.2, 0)
-    local pull = phase == "Ready" and 0.75 or phase == "Result" and 0.85 or 1
-    local eye = center + Vector3.new(0, (10 + distance * 0.27) * pull, (14 + distance * 0.65) * pull)
-    local target = CFrame.lookAt(eye, center)
-    local shake, punch = Juice.cameraOffset(dt)
-    if not combatCamera then
-        combatCamera = true
-        startingFov = camera.FieldOfView
-        camera.CameraType = Enum.CameraType.Scriptable
-        cameraBase = target
-    else
-        cameraBase = cameraBase:Lerp(target, 1 - math.exp(-dt * 10))
-    end
-    camera.CFrame = cameraBase * shake
-    camera.FieldOfView = 60 - punch
-    camera.Focus = CFrame.new(center)
 end)
 
 -- RENDER
 local function setVerdict()
     local verdict = state.verdict
     local solved = state.solved
-    local color, icon, title, detail = C.card, "🐍", "READY TO CODE", "Run the samples, then submit"
+    local color, icon, title, detail = C.card, "PY", "READY TO CODE", "Run the samples, then submit"
     if verdict == "Judging..." then
-        color, icon, title, detail = C.violet, "⏳", "JUDGING...", "Your code is running on the test machine"
+        color, icon, title, detail = C.violet, "...", "JUDGING...", "Your code is running on the test machine"
     elseif verdict == "Accepted" then
-        color, icon, title, detail = C.green, "✅", "ACCEPTED!", state.phase == "Practice" and "Nice! Grab the next problem" or "Overclock is yours if you were first"
+        color, icon, title, detail = C.green, "AC", "ACCEPTED!", state.phase == "Practice" and "Nice! Grab the next problem" or "Overclock is yours if you were first"
     elseif verdict == "Samples passed" then
-        color, icon, title, detail = Color3.fromRGB(30, 150, 170), "🧪", "SAMPLES PASSED", "Looking good - now submit it"
+        color, icon, title, detail = Color3.fromRGB(30, 150, 170), "OK", "SAMPLES PASSED", "Looking good - now submit it"
     elseif verdict then
-        color, icon, title, detail = Color3.fromRGB(170, 40, 70), "❌", string.upper(verdict), state.detail or "Check the edge cases"
+        color, icon, title, detail = Color3.fromRGB(170, 40, 70), "!", string.upper(verdict), state.detail or "Check the edge cases"
     end
     if solved and verdict ~= "Accepted" then
-        color, icon, title = C.green, "✅", "ACCEPTED!"
+        color, icon, title = C.green, "AC", "ACCEPTED!"
     end
     if verdict and verdict ~= "Accepted" and verdict ~= "Judging..." and state.detail then detail = state.detail end
     verdictPill.BackgroundColor3 = color
@@ -686,7 +642,7 @@ local function setProfile(profile)
     if not profile then return end
     levelText.Text = "LV " .. profile.level
     tween(xpFill, 0.5, {Size = UDim2.fromScale(profile.xp / profile.need, 1)})
-    walletText.Text = string.format("🪙 %d    🔥 %d    🏆 %d", profile.coins, profile.streak, profile.wins)
+    walletText.Text = string.format("%d coins / %d streak / %d wins", profile.coins, profile.streak, profile.wins)
     resultLevel.Text = string.format("LV %d  ·  %d / %d XP", profile.level, profile.xp, profile.need)
 end
 
@@ -725,7 +681,7 @@ local function render(old)
         searchTitle.Text = state.botQueued and "LOADING BOT..." or "FINDING A RIVAL"
         searchHint.Text = state.botQueued and "Warming up the compiler" or "Ask a friend to press PVP DUEL"
         pvpButton.title.Text = state.queued and "LEAVE QUEUE" or "PVP DUEL"
-        onlineText.Text = string.format("🟢 %d online", state.online or 1)
+        onlineText.Text = string.format("%d online", state.online or 1)
         if changed then
             Ui.pop(modes, 0.85, 0.4)
             Ui.pop(logo, 0.7, 0.5)
@@ -758,16 +714,16 @@ local function render(old)
         if phase ~= "Practice" then
             local rivalName = state.opponent or "Rival"
             if state.enemySolved then
-                rivalText.Text = "🚨 " .. rivalName .. " ACCEPTED!"
+                rivalText.Text = "" .. rivalName .. " ACCEPTED!"
                 rivalChip.BackgroundColor3 = C.pink
             else
-                rivalText.Text = (state.opponentId and "⌨️ " or "🤖 ") .. rivalName .. " coding..."
+                rivalText.Text = rivalName .. " coding..."
                 rivalChip.BackgroundColor3 = C.card
             end
             if state.enemySolved and not old.enemySolved and old.phase then
                 Juice.flash(C.pink, 0.2)
                 Juice.sound("buzz")
-                toast("🚨 " .. rivalName .. " got Accepted! Hurry!", C.pink, 3)
+                toast("" .. rivalName .. " got Accepted! Hurry!", C.pink, 3)
                 Ui.pop(rivalChip, 1.3, 0.4)
             end
         end
@@ -784,7 +740,7 @@ local function render(old)
                 Juice.sound("ding", 1)
                 Juice.sound("go", 1.8)
             elseif state.verdict == "Samples passed" then
-                toast("🧪 Samples passed! Now hit SUBMIT", Color3.fromRGB(30, 150, 170), 2.4)
+                toast("Samples passed! Now hit SUBMIT", Color3.fromRGB(30, 150, 170), 2.4)
                 Juice.sound("ding", 0.9)
             elseif state.verdict and state.verdict ~= "Judging..." then
                 Ui.jolt(verdictPill, 10)
@@ -814,11 +770,11 @@ local function render(old)
             lastCountdown = nil
             Juice.clearBanners()
             if state.spar then
-                toast("⚡ QUICK SPAR - both fighters have Overclock", C.gold, 2.6)
+                toast("QUICK SPAR - both fighters have Overclock", C.gold, 2.6)
             elseif state.first then
                 local mineFirst = state.skill
-                toast(mineFirst and string.format("⚡ You were first! Overclock unlocked (%.1fs)", state.firstTime or 0)
-                    or ("⚡ " .. state.first .. " got Overclock - block it!"), mineFirst and C.gold or C.pink, 3)
+                toast(mineFirst and string.format("You were first! Overclock unlocked (%.1fs)", state.firstTime or 0)
+                    or ("" .. state.first .. " got Overclock - block it!"), mineFirst and C.gold or C.pink, 3)
             else
                 toast("Nobody solved it - base kits only", C.raised, 2.4)
             end
@@ -827,7 +783,6 @@ local function render(old)
         if changed and phase == "Combat" then
             Juice.banner("FIGHT!", C.gold, {hold = 0.6, size = 140, tilt = -6})
             Juice.sound("go", 1)
-            Juice.shake(0.5, 0.25)
             Ui.pop(abilityBar, 0.6, 0.35)
         end
         if changed and phase == "Round" then
@@ -859,7 +814,7 @@ local function render(old)
             xp += gained.xp
             coins += gained.coins
         end
-        rewardLine.Text = string.format("✨ +%d XP      🪙 +%d coins", xp, coins)
+        rewardLine.Text = string.format("+%d XP      +%d coins", xp, coins)
         rematchButton:setText(state.rematchQueued and "QUEUED" or "REMATCH")
         rematchButton:setEnabled(not state.rematchQueued)
         if state.profile then
@@ -893,7 +848,7 @@ RunService.Heartbeat:Connect(function()
         if searching.Visible then spinner.Rotation = (os.clock() * 220) % 360 end
     elseif phase == "Code" or phase == "Judging" then
         local seconds = math.ceil(remaining)
-        timerText.Text = phase == "Judging" and "⏳ JUDGING" or ("⏱ " .. seconds .. "s")
+        timerText.Text = phase == "Judging" and "JUDGING" or ("" .. seconds .. "s")
         local fraction = math.clamp(remaining / Config.CODE_SECONDS, 0, 1)
         timerFill.Size = UDim2.fromScale(fraction, 1)
         timerFill.BackgroundColor3 = fraction > 0.5 and C.lime or fraction > 0.2 and C.gold or C.red
