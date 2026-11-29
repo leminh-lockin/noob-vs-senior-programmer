@@ -47,7 +47,9 @@ Install Git, Node.js 20 or newer, [Roblox Studio](https://create.roblox.com/docs
 | Block | G |
 | Overclock | Q |
 
-The on-screen buttons also work. Attacks have distinct windups, light strikes alternate arms, and fighters lean, recoil, and fall on a knockout. Use the standard Roblox drag and zoom controls in every mode. The FX switch reduces screen flashes.
+The on-screen buttons also work. Attacks have distinct windups, light strikes alternate arms, and fighters lean, recoil, and fall on a knockout. Use the standard Roblox drag and zoom controls in every mode. The FX switch reduces screen flashes. The Music switch mutes the background tracks separately from combat sounds.
+
+Lobby music is [Games with 8 Bit Hip Hop](https://create.roblox.com/store/asset/9048373263) by Jim Condelli. Combat music is [Chiptune](https://create.roblox.com/store/asset/1841610162) from KPM Main Series. Both tracks are from the Roblox Creator Store.
 
 ## Example
 

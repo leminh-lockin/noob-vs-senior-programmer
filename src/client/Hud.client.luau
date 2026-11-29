@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ga
 local Editor = require(script.Parent:WaitForChild("Editor"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
+local Music = require(script.Parent:WaitForChild("Music"))
 local channel = ReplicatedStorage:WaitForChild("MatchChannel")
 local fxChannel = ReplicatedStorage:WaitForChild("CombatFx")
 
@@ -621,6 +622,12 @@ fxButton.Activated:Connect(function()
     fxButton:setText(Juice.motion and "FX ON" or "FX OFF")
 end)
 
+local musicButton = Ui.button(gui, {text = "MUSIC ON", color = C.card, anchor = Vector2.new(1, 1), position = UDim2.new(1, -140, 1, -14), dimensions = UDim2.fromOffset(118, 50), textSize = 16, z = 30})
+musicButton.Activated:Connect(function()
+    musicButton:setText(Music.toggle(state.phase) and "MUSIC ON" or "MUSIC OFF")
+end)
+Music.update(state.phase)
+
 -- RENDER
 local function setVerdict()
     local verdict = state.verdict
@@ -691,6 +698,8 @@ local function render(old)
     results.Visible = phase == "Result"
     abilityBar.Visible = phase == "Combat"
     fxButton.holder.Visible = gui.AbsoluteSize.X >= 900 or phase == "Lobby"
+    musicButton.holder.Visible = fxButton.holder.Visible
+    Music.update(phase)
     setProfile(state.profile)
 
     if phase == "Lobby" then
@@ -989,6 +998,9 @@ local function layoutLobby()
     fxButton.holder.AnchorPoint = narrow and Vector2.zero or Vector2.new(1, 1)
     fxButton.holder.Position = narrow and UDim2.fromOffset(12, 10) or UDim2.new(1, -14, 1, -14)
     fxButton.holder.Visible = not narrow or state.phase == "Lobby"
+    musicButton.holder.AnchorPoint = fxButton.holder.AnchorPoint
+    musicButton.holder.Position = narrow and UDim2.fromOffset(138, 10) or UDim2.new(1, -140, 1, -14)
+    musicButton.holder.Visible = fxButton.holder.Visible
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutLobby)
 
