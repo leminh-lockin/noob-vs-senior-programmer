@@ -1,35 +1,48 @@
 {
-    "name":  "NoobVsSeniorProgrammer",
-    "tree":  {
-                 "$className":  "DataModel",
-                 "ReplicatedStorage":  {
-                                           "$className":  "ReplicatedStorage",
-                                           "Shared":  {
-                                                          "$path":  "src/shared"
-                                                      }
-                                       },
-                 "ServerScriptService":  {
-                                             "$className":  "ServerScriptService",
-                                             "Server":  {
-                                                            "$path":  "src/server"
-                                                        }
-                                         },
-                 "StarterPlayer":  {
-                                       "$className":  "StarterPlayer",
-                                       "StarterPlayerScripts":  {
-                                                                    "$className":  "StarterPlayerScripts",
-                                                                    "$path":  "src/client"
-                                                                },
-                                       "StarterCharacterScripts":  {
-                                                                       "$path":  "src/character",
-                                                                       "$className":  "StarterCharacterScripts"
-                                                                   }
-                                   },
-                 "HttpService":  {
-                                     "$properties":  {
-                                                         "HttpEnabled":  true
-                                                     },
-                                     "$className":  "HttpService"
-                                 }
-             }
+    "name": "NoobVsSeniorProgrammer",
+    "tree": {
+        "$className": "DataModel",
+        "ReplicatedStorage": {
+            "$className": "ReplicatedStorage",
+            "Shared": {
+                "$path": "src/shared"
+            }
+        },
+        "ServerScriptService": {
+            "$className": "ServerScriptService",
+            "Server": {
+                "$path": "src/server"
+            }
+        },
+        "StarterPlayer": {
+            "$className": "StarterPlayer",
+            "StarterPlayerScripts": {
+                "$className": "StarterPlayerScripts",
+                "$path": "src/client"
+            },
+            "StarterCharacterScripts": {
+                "$path": "src/character",
+                "$className": "StarterCharacterScripts"
+            }
+        },
+        "HttpService": {
+            "$properties": {
+                "HttpEnabled": true
+            },
+            "$className": "HttpService"
+        },
+        "Lighting": {
+            "$className": "Lighting",
+            "$properties": {
+                "Technology": "Future",
+                "GlobalShadows": true
+            }
+        },
+        "StarterGui": {
+            "$className": "StarterGui",
+            "$properties": {
+                "ScreenOrientation": "LandscapeSensor"
+            }
+        }
+    }
 }

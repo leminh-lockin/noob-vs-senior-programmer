@@ -7,6 +7,7 @@ local Motion = require(script.Parent.Motion)
 local Judge = require(script.Parent.Judge)
 local Bot = require(script.Parent.Bot)
 local Problems = require(script.Parent.Problems)
+local Profile = require(script.Parent.Profile)
 
 local maps, lobby = Arena.build()
 local channel = Instance.new("RemoteEvent")
@@ -20,6 +21,12 @@ local clock = function() return workspace:GetServerTimeNow() end
 
 local function opponentOf(duel, fighter)
     return duel.fighters[3 - fighter.slot]
+end
+
+local function reward(fighter, kind, label)
+    if not fighter.player then return end
+    local gained = Profile.grant(fighter.player, kind, label)
+    if gained then table.insert(fighter.rewards, gained) end
 end
 
 local function push(player)
@@ -42,16 +49,24 @@ local function push(player)
             solved = fighter.solved ~= nil, enemySolved = opponent.solved ~= nil,
             problem = (stage == "Code" or stage == "Judging") and duel.problem or nil,
             first = duel.first, result = duel.result, firstTime = duel.firstTime,
+            opponentId = opponent.player and opponent.player.UserId or nil, botLevel = duel.difficulty,
+            attackAt = fighter.attackAt, dashAt = fighter.dashAt, blockAt = fighter.blockAt,
+            guardUntil = fighter.guardUntil, counterUntil = fighter.counterUntil,
+            combo = fighter.combo, comboUntil = fighter.comboUntil,
+            enemySkill = opponent.skill, maxCombo = fighter.maxCombo or 0, knockouts = fighter.knockouts or 0,
+            rewards = stage == "Result" and fighter.rewards or nil,
+            won = duel.winner == fighter, profile = Profile.summary(player),
         }
     elseif practice[player] then
         local session = practice[player]
         state = {
             phase = "Practice", roundId = session.id, problem = session.problem,
             verdict = session.verdict, detail = session.detail, attempts = session.attempts,
-            solved = session.solved ~= nil,
+            solved = session.solved ~= nil, rewards = session.rewards, profile = Profile.summary(player),
         }
     else
-        state = {phase = "Lobby", queued = queue[player] ~= nil, botQueued = botQueue[player] ~= nil}
+        state = {phase = "Lobby", queued = queue[player] ~= nil, botQueued = botQueue[player] ~= nil,
+            profile = Profile.summary(player), online = #Players:GetPlayers()}
     end
     channel:FireClient(player, state)
 end
@@ -138,10 +153,13 @@ local function playRound(duel, round)
         duel.first = first.name
         duel.firstTime = first.solved - duel.started
     end
+    if first and not duel.spar then reward(first, "firstAccepted", "First Accepted") end
     for _, fighter in duel.fighters do
         Arena.place(duel.map, fighter.character, fighter.slot, false)
-        fighter.root.Anchored = false
     end
+    setPhase(duel, "Ready", Config.READY_SECONDS)
+    if not waitPhase(duel) then return false end
+    for _, fighter in duel.fighters do fighter.root.Anchored = false end
     setPhase(duel, "Combat", duel.spar and 30 or Config.COMBAT_SECONDS)
     local roundId = duel.id
     local function combatActive()
@@ -157,7 +175,11 @@ local function playRound(duel, round)
         return false
     end) then return false end
     local winner = a.hp ~= b.hp and (a.hp > b.hp and a or b)
-    if winner then winner.wins += 1 end
+    if winner then
+        winner.wins += 1
+        reward(winner, "roundWin", "Round " .. round .. " won")
+        if (winner == a and b or a).hp == 0 then reward(winner, "knockout", "Knockout") end
+    end
     duel.result = winner and winner.name .. " wins the round" or "Round drawn"
     if duel.spar or a.wins == 2 or b.wins == 2 or round == Config.MAX_ROUNDS then return true end
     setPhase(duel, "Round", Config.ROUND_SECONDS)
@@ -177,6 +199,18 @@ local function run(duel)
         winner = a.wins > b.wins and a or b
     end
     duel.result = winner and winner.name .. " wins the duel" or "Duel drawn"
+    duel.winner = winner or nil
+    for _, fighter in duel.fighters do
+        if fighter.player then
+            if winner == fighter then
+                reward(fighter, "duelWin", "Duel victory")
+                Profile.record(fighter.player, true)
+            else
+                reward(fighter, "duelLoss", winner and "Good fight" or "Draw")
+                if winner then Profile.record(fighter.player, false) end
+            end
+        end
+    end
     setPhase(duel, "Result", Config.RESULTS_SECONDS)
     while clock() < duel.deadline do
         if (a.leftResult or a.player.Parent ~= Players or queue[a.player] or botQueue[a.player])
@@ -253,7 +287,11 @@ channel.OnServerEvent:Connect(function(player, action, value, id)
         elseif action == "Practice" and (not session or not session.pending) then
             newPractice(player, session)
         elseif session and id == session.id and (action == "Samples" or action == "Submit") then
-            submit(player, session, session.problem, action, value, function() return practice[player] == session end)
+            submit(player, session, session.problem, action, value, function() return practice[player] == session end, function()
+                Profile.solved(player)
+                local gained = Profile.grant(player, "practiceSolve", session.problem.name .. " solved")
+                session.rewards = gained and {gained} or nil
+            end)
         end
         return
     end
@@ -276,6 +314,7 @@ channel.OnServerEvent:Connect(function(player, action, value, id)
             if duel.phase == "Code" then
                 duel.deadline = math.min(duel.deadline, clock() + Config.GRACE_SECONDS)
             end
+            Profile.solved(player)
             publish(duel)
         end)
     elseif duel.phase == "Combat" then
@@ -298,7 +337,7 @@ local function playerFighter(player, slot)
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     if root and humanoid and humanoid.Health > 0 then
         return {player = player, name = player.DisplayName, slot = slot, character = character,
-            humanoid = humanoid, root = root, wins = 0, damage = 0, attempts = 0}
+            humanoid = humanoid, root = root, wins = 0, damage = 0, attempts = 0, rewards = {}}
     end
 end
 
