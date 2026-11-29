@@ -3,7 +3,7 @@ local Config = require(ReplicatedStorage.Shared.GameConfig)
 local Motion = require(script.Parent.Motion)
 local Combat = {}
 
--- Clients draw every hit spark, damage number, and shake from these events.
+-- Clients draw hit sparks and damage numbers from these events.
 local fx = Instance.new("RemoteEvent")
 fx.Name = "CombatFx"
 fx.Parent = ReplicatedStorage
@@ -22,6 +22,7 @@ local function flat(vector)
 end
 
 function Combat.act(fighter, opponent, action, valid, publish)
+    if fighter.hp <= 0 or opponent.hp <= 0 then return end
     local now = workspace:GetServerTimeNow()
     if action == "Dash" then
         if now < fighter.dashAt or now < fighter.attackAt or now < fighter.guardUntil then return end
@@ -93,7 +94,8 @@ function Combat.act(fighter, opponent, action, valid, publish)
             local damage = guarded and math.ceil(attack.damage * 0.24)
                 or attack.damage + math.max(0, (fighter.combo - 1) * 2) + (counter and 8 or 0)
             if counter then fighter.counterUntil = 0 end
-            opponent.hp = math.max(0, opponent.hp - damage)
+            damage = math.min(damage, opponent.hp)
+            opponent.hp -= damage
             local knockout = opponent.hp == 0
             if knockout then
                 opponent.root.Anchored = true

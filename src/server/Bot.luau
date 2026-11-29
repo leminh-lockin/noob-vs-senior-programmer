@@ -61,7 +61,17 @@ function Bot.think(fighter, rival, now)
             fighter.strafe = random:NextInteger(0, 1) == 0 and -1 or 1
             fighter.strafeUntil = now + 1.1
         end
-        fighter.humanoid:MoveTo(rival.root.Position - forward * 4 + lateral * fighter.strafe * 2.6)
+        local origin = fighter.root.Position
+        local goal = rival.root.Position - forward * 4 + lateral * fighter.strafe * 2.6
+        local ray = RaycastParams.new()
+        ray.FilterDescendantsInstances = {fighter.character, rival.character}
+        local obstacle = workspace:Raycast(origin, forward * math.min(distance, 14), ray)
+        if obstacle then
+            local side = lateral * fighter.strafe
+            if workspace:Raycast(origin, side * 7, ray) then side = -side end
+            goal = origin + side * 8
+        end
+        fighter.humanoid:MoveTo(goal)
     else
         fighter.humanoid:MoveTo(fighter.root.Position)
         local position = fighter.root.Position

@@ -44,7 +44,7 @@ local function push(player)
             wins = fighter.wins, enemyWins = opponent.wins,
             skill = fighter.skill, hit = fighter.hit, spar = duel.spar,
             rematchQueued = queue[player] ~= nil or botQueue[player] ~= nil,
-            verdict = fighter.verdict, detail = fighter.detail,
+            verdict = fighter.verdict, detail = fighter.detail, runAt = fighter.runAt,
             attempts = fighter.attempts, damage = fighter.damage,
             solved = fighter.solved ~= nil, enemySolved = opponent.solved ~= nil,
             problem = (stage == "Code" or stage == "Judging") and duel.problem or nil,
@@ -61,7 +61,7 @@ local function push(player)
         local session = practice[player]
         state = {
             phase = "Practice", roundId = session.id, problem = session.problem,
-            verdict = session.verdict, detail = session.detail, attempts = session.attempts,
+            verdict = session.verdict, detail = session.detail, attempts = session.attempts, runAt = session.runAt,
             solved = session.solved ~= nil, rewards = session.rewards, profile = Profile.summary(player),
         }
     else
@@ -70,6 +70,8 @@ local function push(player)
     end
     channel:FireClient(player, state)
 end
+
+Profile.loaded.Event:Connect(push)
 
 local function publish(duel)
     for _, fighter in duel.fighters do push(fighter.player) end
@@ -221,7 +223,8 @@ local function run(duel)
     for _, fighter in duel.fighters do
         if not fighter.player then
             fighter.character:Destroy()
-        elseif fighter.player.Parent == Players and fighter.player.Character == fighter.character and fighter.root.Parent then
+        elseif not fighter.leftResult and fighter.player.Parent == Players
+            and fighter.player.Character == fighter.character and fighter.root.Parent then
             Motion.reset(fighter.character)
             fighter.root.Anchored = false
             fighter.character:PivotTo(lobby.CFrame + Vector3.new(0, 4, 0))
@@ -232,7 +235,13 @@ end
 
 submit = function(player, session, problem, action, code, stillCurrent, onAccepted)
     local now = clock()
-    if session.pending or now < session.runAt or type(code) ~= "string" or #code > 6000 or #code == 0 then return end
+    if session.pending or now < session.runAt or type(code) ~= "string" then return end
+    if #code > 6000 or not string.find(code, "%S") then
+        session.verdict = #code > 6000 and "Code too long" or "Enter some code"
+        session.detail = nil
+        push(player)
+        return
+    end
     if action == "Submit" and session.solved then return end
     session.pending = action
     session.runAt = now + 1.25
@@ -296,11 +305,22 @@ channel.OnServerEvent:Connect(function(player, action, value, id)
         return
     end
     if action == "Leave" and id == duel.id then
-        if duel.phase == "Result" then fighter.leftResult = true else fighter.quit = true end
         queue[player], botQueue[player] = nil, nil
+        if duel.phase == "Result" then
+            fighter.leftResult = true
+            duel.byPlayer[player] = nil
+            if player.Character == fighter.character and fighter.root.Parent then
+                Motion.reset(fighter.character)
+                fighter.root.Anchored = false
+                fighter.character:PivotTo(lobby.CFrame + Vector3.new(0, 4, 0))
+            end
+            push(player)
+        else
+            fighter.quit = true
+        end
         return
     end
-    if action == "Queue" and duel.phase == "Result" then
+    if action == "Queue" and duel.phase == "Result" and id == duel.id then
         local rival = opponentOf(duel, fighter)
         if rival.player then queue[player] = queue[player] or now else botQueue[player] = duel.difficulty end
         push(player)

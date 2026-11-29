@@ -483,6 +483,7 @@ counterBadge.Visible = false
 local abilityBar = new("Frame", fight, {Name = "Abilities", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(560, 116)})
 new("UIListLayout", abilityBar, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 14), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder})
 local abilities = {}
+local useAbility
 local abilitySpecs = {
     {"Light", "F", "STRIKE", C.cyan},
     {"Heavy", "R", "HEAVY", C.orange},
@@ -519,8 +520,7 @@ for index, spec in abilitySpecs do
     local object = {holder = holder, face = face, shade = shade, timer = timer, scale = scale, color = color, glyph = glyph, stroke = faceStroke,
         total = 1, readyAt = 0, locked = false, wasReady = true}
     face.Activated:Connect(function()
-        send(action)
-        Ui.pop(holder, 0.85, 0.2)
+        useAbility(action)
     end)
     abilities[action] = object
 end
@@ -528,8 +528,7 @@ local keys = {F = "Light", R = "Heavy", E = "Dash", G = "Block", Q = "Special"}
 Input.InputBegan:Connect(function(input, processed)
     local action = keys[input.KeyCode.Name]
     if not processed and action and state.phase == "Combat" then
-        send(action)
-        Ui.pop(abilities[action].holder, 0.85, 0.2)
+        useAbility(action)
     end
 end)
 
@@ -540,6 +539,13 @@ local function readyTimes()
         Dash = math.max(state.dashAt or 0, attack),
         Block = math.max(state.blockAt or 0, state.attackAt or 0),
     }
+end
+
+useAbility = function(action)
+    if state.phase ~= "Combat" or (action == "Special" and not state.skill)
+        or now() < readyTimes()[action] then return end
+    send(action)
+    Ui.pop(abilities[action].holder, 0.85, 0.2)
 end
 
 local function updateAbilities()
@@ -566,6 +572,7 @@ local function updateAbilities()
         local ready = not locked and left <= 0
         if ready and not object.wasReady then Ui.pop(object.holder, 1.18, 0.25) end
         object.wasReady = ready
+        if object.face.Interactable ~= ready then object.face.Interactable = ready end
         if action == "Special" then
             object.holder.Rotation = ready and math.sin(os.clock() * 8) * 4 or 0
             object.stroke.Thickness = ready and 5 or 3
@@ -663,11 +670,21 @@ local function setRival()
 end
 
 local lastCountdown
+local function updateJudgeButtons()
+    local phase = state.phase
+    local available = phase ~= "Judging" and state.verdict ~= "Judging..."
+    local ready = available and now() >= (state.runAt or 0)
+    local nextProblem = phase == "Practice" and state.solved
+    runButton:setEnabled(ready)
+    submitButton:setEnabled((nextProblem and available) or (ready and not state.solved))
+end
+
 local function render(old)
     local phase = state.phase
     local changed = phase ~= old.phase
     local codingPhase = phase == "Code" or phase == "Practice" or phase == "Judging"
     local fighting = phase == "Ready" or phase == "Combat" or phase == "Round" or phase == "Result"
+    if changed and (phase == "Lobby" or codingPhase) then Juice.clearBanners() end
     lobby.Visible = phase == "Lobby"
     coding.Visible = codingPhase
     fight.Visible = fighting and phase ~= "Result"
@@ -728,9 +745,7 @@ local function render(old)
             end
         end
         setVerdict()
-        local running = state.verdict == "Judging..."
-        runButton:setEnabled(phase ~= "Judging" and not running)
-        submitButton:setEnabled(phase ~= "Judging" and not running and (not state.solved or phase == "Practice"))
+        updateJudgeButtons()
         submitButton:setText(phase == "Practice" and state.solved and "NEXT" or state.solved and "DONE" or "SUBMIT")
         exitButton:setText(phase == "Practice" and "EXIT" or "FORFEIT")
         if state.verdict ~= old.verdict and old.roundId == state.roundId then
@@ -768,6 +783,9 @@ local function render(old)
 
         if changed and phase == "Ready" then
             lastCountdown = nil
+            clockStroke.Color = C.gold
+            clockText.TextColor3 = C.text
+            Ui.scale(clock).Scale = 1
             Juice.clearBanners()
             if state.spar then
                 toast("QUICK SPAR - both fighters have Overclock", C.gold, 2.6)
@@ -789,8 +807,9 @@ local function render(old)
             local wonRound = (state.hp or 0) > (state.enemyHp or 0)
             local draw = state.hp == state.enemyHp
             local knockout = state.hp == 0 or state.enemyHp == 0
+            local roundId = state.roundId
             task.delay(knockout and 1.4 or 0, function()
-                if state.phase ~= "Round" then return end
+                if state.phase ~= "Round" or state.roundId ~= roundId then return end
                 Juice.banner(draw and "DRAW" or wonRound and "ROUND WON!" or "ROUND LOST", draw and C.mute or wonRound and C.lime or C.pink,
                     {hold = 2, sub = string.format("%d  -  %d", state.wins or 0, state.enemyWins or 0)})
                 if wonRound then Juice.confetti(40) end
@@ -826,14 +845,22 @@ local function render(old)
             if won then
                 Juice.confetti(120)
                 Juice.sound("ding", 1)
-                task.delay(0.6, function() Juice.confetti(80) end)
+                local roundId = state.roundId
+                task.delay(0.6, function()
+                    if state.phase == "Result" and state.roundId == roundId then Juice.confetti(80) end
+                end)
             else
                 Juice.sound("buzz")
             end
             local leveled = false
             for _, gained in state.rewards or {} do leveled = leveled or gained.levelUp end
             if leveled then
-                task.delay(1, function() Juice.banner("LEVEL UP!", C.gold, {hold = 1.3, size = 90, position = UDim2.fromScale(0.5, 0.12)}) end)
+                local roundId = state.roundId
+                task.delay(1, function()
+                    if state.phase == "Result" and state.roundId == roundId then
+                        Juice.banner("LEVEL UP!", C.gold, {hold = 1.3, size = 90, position = UDim2.fromScale(0.5, 0.12)})
+                    end
+                end)
             end
         end
     end
@@ -841,6 +868,7 @@ end
 
 RunService.Heartbeat:Connect(function()
     local phase = state.phase
+    if phase == "Code" or phase == "Judging" or phase == "Practice" then updateJudgeButtons() end
     local remaining = state.deadline and math.max(0, state.deadline - now()) or 0
     if phase == "Lobby" then
         logoInner.Rotation = math.sin(os.clock() * 1.2) * 1.5

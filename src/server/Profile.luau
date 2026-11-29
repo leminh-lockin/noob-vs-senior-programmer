@@ -7,6 +7,8 @@ local Config = require(game:GetService("ReplicatedStorage").Shared.GameConfig)
 
 local Profile = {}
 local profiles = {}
+local loaded = {}
+Profile.loaded = Instance.new("BindableEvent")
 local store
 if not RunService:IsStudio() then
     local ok, result = pcall(function() return DataStoreService:GetDataStore("CodeDuelProfile_v1") end)
@@ -26,11 +28,19 @@ function Profile.get(player)
     if store then
         task.spawn(function()
             local ok, saved = pcall(function() return store:GetAsync(tostring(player.UserId)) end)
-            if ok and type(saved) == "table" and profiles[player] == profile then
-                for key, value in saved do
-                    if type(value) == "number" and profile[key] ~= nil then profile[key] = math.max(profile[key], value) end
+            if not ok or profiles[player] ~= profile then return end
+            if type(saved) == "table" then
+                for _, key in {"xp", "coins", "wins", "losses", "solves"} do
+                    if type(saved[key]) == "number" then profile[key] += math.max(0, saved[key]) end
                 end
+                local priorLosses = type(saved.losses) == "number" and math.max(0, saved.losses) or 0
+                if profile.losses == priorLosses and type(saved.streak) == "number" then
+                    profile.streak += math.max(0, saved.streak)
+                end
+                profile.best = math.max(profile.best, profile.streak, tonumber(saved.best) or 0)
             end
+            loaded[player] = true
+            Profile.loaded:Fire(player)
         end)
     end
     return profile
@@ -78,13 +88,13 @@ end
 
 local function save(player)
     local profile = profiles[player]
-    if not store or not profile then return end
+    if not store or not profile or not loaded[player] then return end
     pcall(function() store:SetAsync(tostring(player.UserId), profile) end)
 end
 
 Players.PlayerRemoving:Connect(function(player)
     save(player)
-    profiles[player] = nil
+    profiles[player], loaded[player] = nil, nil
 end)
 
 game:BindToClose(function()
