@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ga
 local Editor = require(script.Parent:WaitForChild("Editor"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
+local Weapons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Weapons"))
 local Music = require(script.Parent:WaitForChild("Music"))
 local channel = ReplicatedStorage:WaitForChild("MatchChannel")
 local fxChannel = ReplicatedStorage:WaitForChild("CombatFx")
@@ -38,10 +39,12 @@ end
 
 -- Toasts slide in under the top bar for small events.
 local toasts = new("Frame", gui, {
-    Name = "Toasts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0),
-    Position = UDim2.new(0.5, 0, 0, 128), Size = UDim2.fromOffset(520, 200), ZIndex = 40,
+    Name = "Toasts", BackgroundTransparency = 1,
+    AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -150), Size = UDim2.fromOffset(620, 200), ZIndex = 40,
 })
-new("UIListLayout", toasts, {Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder})
+-- Toasts stack upward from just above the ability bar so they never cover the countdown in the middle.
+new("UIListLayout", toasts, {Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center,
+    VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder})
 local toastCount = 0
 local function toast(words, color, duration)
     toastCount += 1
@@ -73,12 +76,95 @@ end
 
 -- LOBBY
 local lobby = screen("Lobby")
-local backdrop = new("Frame", lobby, {BackgroundColor3 = C.void, BackgroundTransparency = 0.25, Size = UDim2.fromScale(1, 1)})
+-- Opaque synthwave scene so the lobby never shows stray characters or the raw world behind it.
+-- Extends under the Roblox top bar so no 3D world peeks through above the scene.
+local backdrop = new("Frame", lobby, {Name = "Scene", BackgroundColor3 = Color3.new(1, 1, 1), Position = UDim2.fromOffset(0, -80),
+    Size = UDim2.new(1, 0, 1, 80), ClipsDescendants = true})
 Ui.gradient(backdrop, ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 30, 140)),
-    ColorSequenceKeypoint.new(0.6, Color3.fromRGB(20, 12, 50)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(110, 20, 80)),
-}), nil, 35)
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(14, 8, 44)),
+    ColorSequenceKeypoint.new(0.42, Color3.fromRGB(70, 22, 120)),
+    ColorSequenceKeypoint.new(0.62, Color3.fromRGB(200, 50, 140)),
+    ColorSequenceKeypoint.new(0.63, Color3.fromRGB(20, 10, 46)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 6, 30)),
+}), nil, 90)
+local scene = {stars = {}, glyphs = {}, grid = {}, rays = {}}
+local starRandom = Random.new(7)
+for index = 1, 70 do
+    local size = starRandom:NextInteger(2, 4)
+    local star = new("Frame", backdrop, {BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(starRandom:NextNumber(), starRandom:NextNumber(0, 0.5)), Size = UDim2.fromOffset(size, size)})
+    Ui.corner(star, UDim.new(1, 0))
+    scene.stars[index] = {frame = star, seed = starRandom:NextNumber(0, 6.28)}
+end
+-- Striped retro sun sitting on the horizon.
+local sun = new("Frame", backdrop, {Name = "Sun", BackgroundColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 1),
+    Position = UDim2.fromScale(0.5, 0.625), Size = UDim2.fromScale(0.3, 0.3), ClipsDescendants = true})
+new("UIAspectRatioConstraint", sun, {AspectRatio = 1})
+Ui.corner(sun, UDim.new(1, 0))
+Ui.gradient(sun, Color3.fromRGB(255, 230, 90), Color3.fromRGB(255, 60, 150))
+for stripe = 1, 6 do
+    new("Frame", sun, {BackgroundColor3 = Color3.fromRGB(120, 30, 120), BorderSizePixel = 0,
+        Position = UDim2.fromScale(0, 0.48 + stripe * 0.08), Size = UDim2.new(1, 0, 0, stripe * 2 + 1)})
+end
+local sunGlow = new("Frame", backdrop, {BackgroundColor3 = Color3.fromRGB(255, 120, 200), BackgroundTransparency = 0.82, AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.46, 0.46), ZIndex = 0})
+new("UIAspectRatioConstraint", sunGlow, {AspectRatio = 1})
+Ui.corner(sunGlow, UDim.new(1, 0))
+-- Mountain silhouettes made of rotated squares.
+for index, peak in {{0.06, 0.26, 0.2}, {0.2, 0.18, 0.15}, {0.33, 0.22, 0.12}, {0.68, 0.24, 0.14}, {0.82, 0.18, 0.2}, {0.95, 0.26, 0.16}} do
+    local mountain = new("Frame", backdrop, {BackgroundColor3 = index % 2 == 0 and Color3.fromRGB(46, 18, 90) or Color3.fromRGB(34, 12, 72),
+        BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(peak[1], 0.63), Size = UDim2.fromScale(peak[3], peak[3]), Rotation = 45, ZIndex = 1})
+    new("UIAspectRatioConstraint", mountain, {AspectRatio = 1})
+    new("UIStroke", mountain, {Color = index % 2 == 0 and C.pink or C.cyan, Thickness = 2, Transparency = 0.3})
+end
+local floor = new("Frame", backdrop, {Name = "Floor", BackgroundColor3 = Color3.fromRGB(16, 8, 40), BorderSizePixel = 0,
+    Position = UDim2.fromScale(0, 0.63), Size = UDim2.fromScale(1, 0.37), ZIndex = 2, ClipsDescendants = true})
+Ui.gradient(floor, Color3.fromRGB(60, 20, 100), Color3.fromRGB(10, 6, 30))
+new("Frame", floor, {BackgroundColor3 = C.pink, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 3), ZIndex = 4})
+for column = -12, 12 do
+    scene.rays[column] = new("Frame", floor, {BackgroundColor3 = C.cyan, BackgroundTransparency = 0.45, BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 3})
+end
+-- Fan the vertical lines out from the vanishing point at the top centre for a perspective grid.
+local function layoutGrid()
+    local size = floor.AbsoluteSize
+    for column, ray in scene.rays do
+        local dx = column * size.X * 0.11
+        ray.Position = UDim2.fromOffset(size.X / 2 + dx / 2, size.Y / 2)
+        ray.Size = UDim2.fromOffset(2, math.sqrt(dx * dx + size.Y * size.Y))
+        ray.Rotation = -math.deg(math.atan2(dx, size.Y))
+    end
+end
+floor:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutGrid)
+task.defer(layoutGrid)
+for row = 1, 8 do
+    scene.grid[row] = new("Frame", floor, {BackgroundColor3 = C.pink, BackgroundTransparency = 0.35, BorderSizePixel = 0,
+        Position = UDim2.fromScale(0, 0), Size = UDim2.new(1, 0, 0, 2), ZIndex = 3})
+end
+local glyphWords = {"{ }", "</>", "def", "if", "0101", "print()", "==", "AC", "for i", "[ ]", "λ", "#", "++", "return"}
+for index = 1, 16 do
+    local glyph = text(backdrop, {text = glyphWords[(index - 1) % #glyphWords + 1], font = F.mono, size = starRandom:NextInteger(16, 30),
+        color = index % 3 == 0 and C.pink or index % 3 == 1 and C.cyan or C.gold, align = Enum.TextXAlignment.Center,
+        anchor = Vector2.new(0.5, 0.5), dimensions = UDim2.fromOffset(120, 40), outline = false, wrap = false, z = 2})
+    glyph.TextTransparency = 0.55
+    scene.glyphs[index] = {label = glyph, x = starRandom:NextNumber(), speed = starRandom:NextNumber(0.015, 0.04), offset = starRandom:NextNumber(), sway = starRandom:NextNumber(0, 6.28)}
+end
+local function animateScene(t)
+    for _, star in scene.stars do
+        star.frame.BackgroundTransparency = 0.25 + (math.sin(t * 2 + star.seed) + 1) * 0.3
+    end
+    for row, line in scene.grid do
+        -- Rows slide toward the viewer and spread apart, like driving over the grid.
+        local progress = ((row - 1) / #scene.grid + t * 0.12) % 1
+        line.Position = UDim2.fromScale(0, progress ^ 2)
+        line.BackgroundTransparency = 0.85 - progress * 0.6
+    end
+    for _, glyph in scene.glyphs do
+        local y = 1.05 - ((glyph.offset + t * glyph.speed) % 1.15)
+        glyph.label.Position = UDim2.fromScale(glyph.x + math.sin(t * 0.6 + glyph.sway) * 0.02, y)
+    end
+    sunGlow.BackgroundTransparency = 0.8 + math.sin(t * 1.5) * 0.05
+end
 
 -- Profile chip.
 local profileCard, profileFace = Ui.card(lobby, {name = "Profile", position = UDim2.fromOffset(18, 16), dimensions = UDim2.fromOffset(330, 84), color = C.card})
@@ -169,7 +255,7 @@ practiceButton.Activated:Connect(function() send("Practice") end)
 -- How to play.
 local steps = new("Frame", lobby, {Name = "Steps", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(760, 44)})
 new("UIListLayout", steps, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center})
-for index, words in {"1  Write Python", "2  First AC wins Overclock", "3  Fight · F R E G Q"} do
+for index, words in {"1  Write Python", "2  First AC wins Overclock", "3  Faster AC = better weapon · F R E G T Q"} do
     local pill = Ui.pill(steps, {text = words, color = index == 2 and C.violet or C.card, auto = Enum.AutomaticSize.X, dimensions = UDim2.fromOffset(0, 38), textSize = 17, order = index})
 end
 
@@ -246,7 +332,8 @@ end
 local tab = new("Frame", titleBar, {BackgroundColor3 = Color3.fromRGB(16, 13, 36), Position = UDim2.fromOffset(84, 6), Size = UDim2.fromOffset(150, 32), ZIndex = 4})
 Ui.corner(tab, 10)
 text(tab, {text = "solution.py", size = 15, color = C.gold, align = Enum.TextXAlignment.Center, z = 5, outline = false})
-local langPill = text(titleBar, {text = "PYTHON 3", size = 13, color = C.dim, align = Enum.TextXAlignment.Right, position = UDim2.new(0, 0, 0, 0), dimensions = UDim2.new(1, -14, 1, 0), z = 4, outline = false})
+local codeStarts, lockedTiers = {}, {}
+local langPill = text(titleBar, {rich = true, text = "PYTHON 3", size = 13, color = C.dim, align = Enum.TextXAlignment.Right, position = UDim2.new(0, 0, 0, 0), dimensions = UDim2.new(1, -14, 1, 0), z = 4, outline = false})
 
 local scrolling = new("ScrollingFrame", editorFace, {
     Name = "Source", Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, -4, 1, -44),
@@ -318,7 +405,7 @@ Ui.corner(verdictPill, 14)
 Ui.stroke(verdictPill, C.line, 3)
 local verdictIcon = text(verdictPill, {text = "PY", size = 17, align = Enum.TextXAlignment.Center, dimensions = UDim2.new(0, 48, 1, 0), z = 4, outline = false})
 local verdictTitle = text(verdictPill, {text = "READY TO CODE", size = 19, position = UDim2.fromOffset(48, 4), dimensions = UDim2.new(1, -56, 0, 24), z = 4, wrap = false})
-local verdictDetail = text(verdictPill, {text = "Run the samples, then submit", size = 13, color = C.mute, font = F.body, position = UDim2.fromOffset(48, 27), dimensions = UDim2.new(1, -56, 0, 22), z = 4, outline = false})
+local verdictDetail = text(verdictPill, {text = "Run the samples, then submit", size = 14, color = C.mute, font = F.body, position = UDim2.fromOffset(48, 27), dimensions = UDim2.new(1, -56, 0, 22), z = 4, outline = 1.5})
 verdictDetail.TextTruncate = Enum.TextTruncate.AtEnd
 local runButton = Ui.button(footer, {text = "RUN", color = C.cyan, textColor = C.text, position = UDim2.fromScale(0.39, 0), dimensions = UDim2.new(0.18, -4, 0, 58), z = 3})
 local submitButton = Ui.button(footer, {text = "SUBMIT", color = C.green, position = UDim2.fromScale(0.58, 0), dimensions = UDim2.new(0.2, -4, 0, 58), z = 3})
@@ -423,11 +510,12 @@ local function plate(side)
         stars[index] = text(pips, {text = "★", size = 26, color = C.void, dimensions = UDim2.fromOffset(26, 26), align = Enum.TextXAlignment.Center, z = 4, outline = 2})
         stars[index].LayoutOrder = mirrored and (3 - index) or index
     end
+    local weaponPill, weaponText = Ui.pill(pips, {text = "BARE FISTS", color = C.raised, dimensions = UDim2.fromOffset(150, 24), textSize = 13, z = 4, order = mirrored and -1 or 6})
     local overclock, overclockText = Ui.pill(pips, {text = "OVERCLOCK", color = C.gold, textColor = C.line, dimensions = UDim2.fromOffset(120, 24), textSize = 13, z = 4, order = mirrored and 0 or 5})
     overclockText:FindFirstChildOfClass("UIStroke").Enabled = false
     overclock.Visible = false
     local object = {holder = holder, picture = picture, bot = botFace, name = name, fill = fill, ghost = ghost, hp = hpText, stars = stars,
-        overclock = overclock, track = track, stroke = trackStroke, ring = ring, value = 100, color = color}
+        overclock = overclock, weaponPill = weaponPill, weaponText = weaponText, track = track, stroke = trackStroke, ring = ring, value = 100, color = color}
     function object:set(value, instant)
         local fraction = math.clamp(value / Config.STARTING_HP, 0, 1)
         hpText.Text = tostring(value)
@@ -481,7 +569,7 @@ local counterBadge, counterText = Ui.pill(fight, {text = "COUNTER READY +8", col
 counterBadge.Visible = false
 
 -- Ability buttons.
-local abilityBar = new("Frame", fight, {Name = "Abilities", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(560, 116)})
+local abilityBar = new("Frame", fight, {Name = "Abilities", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(680, 116)})
 new("UIListLayout", abilityBar, {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 14), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder})
 local abilities = {}
 local useAbility
@@ -490,6 +578,7 @@ local abilitySpecs = {
     {"Heavy", "R", "HEAVY", C.orange},
     {"Dash", "E", "DASH", C.lime},
     {"Block", "G", "BLOCK", C.blue},
+    {"Skill", "T", "WEAPON", C.pink},
     {"Special", "Q", "OVERCLOCK", C.gold},
 }
 for index, spec in abilitySpecs do
@@ -518,18 +607,62 @@ for index, spec in abilitySpecs do
             ColorSequenceKeypoint.new(0.66, C.cyan), ColorSequenceKeypoint.new(1, C.gold)})})
         Ui.shimmer(rainbow, 180)
     end
-    local object = {holder = holder, face = face, shade = shade, timer = timer, scale = scale, color = color, glyph = glyph, stroke = faceStroke,
+    local object = {holder = holder, face = face, shade = shade, timer = timer, scale = scale, color = color, glyph = glyph, stroke = faceStroke, caption = caption, base = base,
         total = 1, readyAt = 0, locked = false, wasReady = true}
     face.Activated:Connect(function()
         useAbility(action)
     end)
     abilities[action] = object
 end
-local keys = {F = "Light", R = "Heavy", E = "Dash", G = "Block", Q = "Special"}
+local keys = {F = "Light", R = "Heavy", E = "Dash", G = "Block", Q = "Special", T = "Skill"}
+local function hasSkill() return Weapons.get(state.weapon).skill ~= nil end
 Input.InputBegan:Connect(function(input, processed)
     local action = keys[input.KeyCode.Name]
     if not processed and action and state.phase == "Combat" then
         useAbility(action)
+    end
+end)
+
+-- Combat mouse-look: during a fight the mouse steers the camera (no right-drag needed) and the fighter faces
+-- where you look. Left click strikes, right click hits heavy, and holding Left Alt frees the cursor.
+local GuiService = game:GetService("GuiService")
+local GameSettings = UserSettings():GetService("UserGameSettings")
+local mouseLook, savedRotation = false, nil
+local crosshair = new("Frame", gui, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+    Size = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.15, Visible = false, ZIndex = 50})
+Ui.corner(crosshair, UDim.new(1, 0))
+Ui.stroke(crosshair, C.void, 2)
+local function freeCursor()
+    return Input:IsKeyDown(Enum.KeyCode.LeftAlt) or Input:IsKeyDown(Enum.KeyCode.RightAlt) or GuiService.MenuIsOpen
+end
+local function setMouseLook(on)
+    if on == mouseLook then return end
+    mouseLook = on
+    local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+    if on then
+        savedRotation = GameSettings.RotationType
+        pcall(function() GameSettings.RotationType = Enum.RotationType.CameraRelative end)
+        if humanoid then humanoid.CameraOffset = Vector3.new(1.75, 0.4, 0) end
+    else
+        pcall(function() GameSettings.RotationType = savedRotation or Enum.RotationType.MovementRelative end)
+        if humanoid then humanoid.CameraOffset = Vector3.zero end
+        Input.MouseBehavior = Enum.MouseBehavior.Default
+    end
+end
+RunService:BindToRenderStep("CombatMouseLook", Enum.RenderPriority.Camera.Value + 1, function()
+    setMouseLook(state.phase == "Combat" and Input.MouseEnabled)
+    local locked = mouseLook and not freeCursor()
+    if mouseLook then
+        Input.MouseBehavior = locked and Enum.MouseBehavior.LockCenter or Enum.MouseBehavior.Default
+    end
+    crosshair.Visible = locked
+end)
+Input.InputBegan:Connect(function(input, processed)
+    if processed or not mouseLook or freeCursor() then return end
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        useAbility("Light")
+    elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
+        useAbility("Heavy")
     end
 end)
 
@@ -539,11 +672,12 @@ local function readyTimes()
         Light = attack, Heavy = attack, Special = attack,
         Dash = math.max(state.dashAt or 0, attack),
         Block = math.max(state.blockAt or 0, state.attackAt or 0),
+        Skill = math.max(state.skillAt or 0, attack),
     }
 end
 
 useAbility = function(action)
-    if state.phase ~= "Combat" or (action == "Special" and not state.skill)
+    if state.phase ~= "Combat" or (action == "Special" and not state.skill) or (action == "Skill" and not hasSkill())
         or now() < readyTimes()[action] then return end
     send(action)
     Ui.pop(abilities[action].holder, 0.85, 0.2)
@@ -559,7 +693,7 @@ local function updateAbilities()
             object.total = math.max(0.1, readyAt - t)
         end
         local left = readyAt - t
-        local locked = action == "Special" and not state.skill
+        local locked = action == "Special" and not state.skill or action == "Skill" and not hasSkill()
         if locked then
             object.shade.Size = UDim2.fromScale(1, 1)
             object.timer.Text = "-"
@@ -574,6 +708,15 @@ local function updateAbilities()
         if ready and not object.wasReady then Ui.pop(object.holder, 1.18, 0.25) end
         object.wasReady = ready
         if object.face.Interactable ~= ready then object.face.Interactable = ready end
+        if action == "Skill" then
+            local weapon = Weapons.get(state.weapon)
+            local color = weapon.skill and weapon.color or C.dim
+            if object.face.BackgroundColor3 ~= color then
+                object.face.BackgroundColor3 = color
+                object.base.BackgroundColor3 = Ui.darken(color, 0.5)
+            end
+            object.caption.Text = weapon.skill and string.upper(weapon.skill.name) or "NO WEAPON"
+        end
         if action == "Special" then
             object.holder.Rotation = ready and math.sin(os.clock() * 8) * 4 or 0
             object.stroke.Thickness = ready and 5 or 3
@@ -650,6 +793,8 @@ local function setVerdict()
     verdictIcon.Text = icon
     verdictTitle.Text = title
     verdictDetail.Text = (detail:gsub("\n", " "))
+    -- Light lilac text was unreadable on the green/red verdict colours; use white whenever the pill is tinted.
+    verdictDetail.TextColor3 = color == C.card and C.mute or Color3.new(1, 1, 1)
 end
 
 local function setProfile(profile)
@@ -677,6 +822,23 @@ local function setRival()
 end
 
 local lastCountdown
+-- When a round starts the fighter is teleported, but the player camera keeps its old heading and can end up
+-- buried in the coding desk. Swing it behind the fighter, facing the rival, for the first few frames.
+local function frameFighter()
+    local started = os.clock()
+    local connection
+    connection = RunService.RenderStepped:Connect(function()
+        local camera = workspace.CurrentCamera
+        local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        if os.clock() - started > 0.35 or not camera or not root then
+            connection:Disconnect()
+            return
+        end
+        local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
+        local eye = root.Position - look * 13 + Vector3.new(0, 6, 0)
+        camera.CFrame = CFrame.lookAt(eye, root.Position + look * 8 + Vector3.new(0, 1, 0))
+    end)
+end
 local function updateJudgeButtons()
     local phase = state.phase
     local available = phase ~= "Judging" and state.verdict ~= "Judging..."
@@ -697,7 +859,7 @@ local function render(old)
     fight.Visible = fighting and phase ~= "Result"
     results.Visible = phase == "Result"
     abilityBar.Visible = phase == "Combat"
-    fxButton.holder.Visible = gui.AbsoluteSize.X >= 900 or phase == "Lobby"
+    fxButton.holder.Visible = not codingPhase and (gui.AbsoluteSize.X >= 900 or phase == "Lobby")
     musicButton.holder.Visible = fxButton.holder.Visible
     Music.update(phase)
     setProfile(state.profile)
@@ -717,6 +879,10 @@ local function render(old)
     if codingPhase then
         if state.problem and (old.roundId ~= state.roundId or not old.problem) then
             local problem = state.problem
+            if phase ~= "Practice" and state.deadline and state.roundId then
+                codeStarts[state.roundId] = codeStarts[state.roundId] or (state.deadline - Config.CODE_SECONDS)
+            end
+            langPill.Text = phase == "Practice" and "PYTHON 3" or '<font color="#ffcd32">&lt;30s LEGENDARY</font>   <font color="#aa5aff">&lt;55s EPIC</font>   <font color="#3ca0ff">AC = RARE</font>'
             source.Text = problem.starter
             problemTitle.Text = problem.name
             levelPillText.Text = problem.level
@@ -786,12 +952,18 @@ local function render(old)
         rival:set(state.enemyHp or 100, fresh)
         mine:wins(state.wins or 0)
         rival:wins(state.enemyWins or 0)
+        for _, pair in {{mine, state.weapon}, {rival, state.enemyWeapon}} do
+            local info = Weapons.get(pair[2])
+            pair[1].weaponText.Text = info.tier .. "  " .. string.upper(info.name)
+            pair[1].weaponPill.BackgroundColor3 = info.tierColor
+        end
         mine.overclock.Visible = state.skill == true
         rival.overclock.Visible = state.enemySkill == true
         counterBadge.Visible = phase == "Combat" and (state.counterUntil or 0) > now()
 
         if changed and phase == "Ready" then
             lastCountdown = nil
+            frameFighter()
             clockStroke.Color = C.gold
             clockText.TextColor3 = C.text
             Ui.scale(clock).Scale = 1
@@ -805,7 +977,25 @@ local function render(old)
             else
                 toast("Nobody solved it - base kits only", C.raised, 2.4)
             end
+            local myWeapon = Weapons.get(state.weapon)
+            if myWeapon.skill then
+                local how = state.spar and "Spar loadout" or string.format("solved in %.1fs", state.solveTime or 0)
+                task.delay(0.5, function()
+                    toast(string.format("%s UNLOCKED: %s  (%s)  -  press T for %s", myWeapon.tier, string.upper(myWeapon.name), how, myWeapon.skill.name),
+                        myWeapon.tierColor, 3.4)
+                    Juice.sound("ding", 1.2)
+                end)
+            end
+            local theirs = Weapons.get(state.enemyWeapon)
+            if theirs.skill then
+                task.delay(1, function()
+                    toast(string.format("%s brings %s %s %s", state.opponent or "Rival", theirs.tier:match("^[AEIOU]") and "an" or "a", theirs.tier, string.upper(theirs.name)), C.raised, 3)
+                end)
+            end
             Ui.pop(topBar, 0.7, 0.4)
+        end
+        if changed and phase == "Combat" and Input.MouseEnabled and state.round == 1 then
+            toast("MOUSE AIMS  -  CLICK STRIKE  -  RIGHT CLICK HEAVY  -  HOLD ALT FOR CURSOR", C.cyan, 3.4)
         end
         if changed and phase == "Combat" then
             Juice.banner("FIGHT!", C.gold, {hold = 0.6, size = 140, tilt = -6})
@@ -880,12 +1070,18 @@ RunService.Heartbeat:Connect(function()
     if phase == "Code" or phase == "Judging" or phase == "Practice" then updateJudgeButtons() end
     local remaining = state.deadline and math.max(0, state.deadline - now()) or 0
     if phase == "Lobby" then
+        animateScene(os.clock())
         logoInner.Rotation = math.sin(os.clock() * 1.2) * 1.5
         logoScale.Scale = 1 + math.sin(os.clock() * 2) * 0.015
         if searching.Visible then spinner.Rotation = (os.clock() * 220) % 360 end
     elseif phase == "Code" or phase == "Judging" then
         local seconds = math.ceil(remaining)
-        timerText.Text = phase == "Judging" and "JUDGING" or ("" .. seconds .. "s")
+        local elapsed = Config.CODE_SECONDS - remaining
+        if state.roundId and codeStarts[state.roundId] then elapsed = now() - codeStarts[state.roundId] end
+        if state.solved and not lockedTiers[state.roundId] then lockedTiers[state.roundId] = Weapons.forSolveTime(elapsed) end
+        local prize = Weapons.get(state.solved and lockedTiers[state.roundId] or Weapons.forSolveTime(elapsed))
+        timerText.Text = phase == "Judging" and "JUDGING" or string.format("%ds  ·  %s", seconds, state.solved and "LOCKED IN" or prize.tier)
+        timerHolder:FindFirstChildOfClass("UIStroke").Color = prize.tierColor
         local fraction = math.clamp(remaining / Config.CODE_SECONDS, 0, 1)
         timerFill.Size = UDim2.fromScale(fraction, 1)
         timerFill.BackgroundColor3 = fraction > 0.5 and C.lime or fraction > 0.2 and C.gold or C.red
@@ -948,13 +1144,13 @@ local function layoutLobby()
         steps.Visible = false
     else
         logo.Position = UDim2.fromScale(narrow and 0.24 or 0.29, short and 0.46 or 0.44)
-        Ui.fit(logo, narrow and 0.48 or short and 0.72 or 1)
+        Ui.fit(logo, narrow and 0.6 or short and 0.72 or 1)
         blurb.Visible = not narrow and not short
         modes.AnchorPoint = Vector2.new(1, 0.5)
         modes.Position = UDim2.new(1, -28, 0.52, 0)
         steps.Visible = not narrow and not short
     end
-    Ui.fit(abilityBar, math.clamp(size.X / 640, 0.62, 1))
+    Ui.fit(abilityBar, math.clamp(size.X / 760, 0.55, 1))
     Ui.fit(topBar, math.clamp(size.X / 760, 0.6, 1))
     local compactResult = size.X < 640 or size.Y < 520
     resultHolder.Size = compactResult and UDim2.new(0.94, 0, 0, math.clamp(size.Y - 30, 250, 340))
@@ -997,7 +1193,8 @@ local function layoutLobby()
     Ui.fit(searchCard, math.min(1, size.X / 430, size.Y / 280))
     fxButton.holder.AnchorPoint = narrow and Vector2.zero or Vector2.new(1, 1)
     fxButton.holder.Position = narrow and UDim2.fromOffset(12, 10) or UDim2.new(1, -14, 1, -14)
-    fxButton.holder.Visible = not narrow or state.phase == "Lobby"
+    local codingNow = state.phase == "Code" or state.phase == "Judging" or state.phase == "Practice"
+    fxButton.holder.Visible = not codingNow and (not narrow or state.phase == "Lobby")
     musicButton.holder.AnchorPoint = fxButton.holder.AnchorPoint
     musicButton.holder.Position = narrow and UDim2.fromOffset(138, 10) or UDim2.new(1, -140, 1, -14)
     musicButton.holder.Visible = fxButton.holder.Visible

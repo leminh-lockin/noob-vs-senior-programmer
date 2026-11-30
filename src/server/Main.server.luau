@@ -8,6 +8,8 @@ local Judge = require(script.Parent.Judge)
 local Bot = require(script.Parent.Bot)
 local Problems = require(script.Parent.Problems)
 local Profile = require(script.Parent.Profile)
+local Armory = require(script.Parent.Armory)
+local Weapons = require(ReplicatedStorage.Shared.Weapons)
 
 local maps, lobby = Arena.build()
 local channel = Instance.new("RemoteEvent")
@@ -56,6 +58,8 @@ local function push(player)
             enemySkill = opponent.skill, maxCombo = fighter.maxCombo or 0, knockouts = fighter.knockouts or 0,
             rewards = stage == "Result" and fighter.rewards or nil,
             won = duel.winner == fighter, profile = Profile.summary(player),
+            weapon = fighter.weapon, enemyWeapon = opponent.weapon, skillAt = fighter.skillAt or 0,
+            solveTime = fighter.solveTime, enemySolveTime = opponent.solveTime,
         }
     elseif practice[player] then
         local session = practice[player]
@@ -96,6 +100,18 @@ local function waitPhase(duel, done)
     end
 end
 
+-- Puts a fighter back on its feet: clears knockdown physics so a knocked-out bot stands up next round.
+local function stand(fighter)
+    local humanoid = fighter.humanoid
+    humanoid.PlatformStand = false
+    humanoid.Sit = false
+    fighter.root.AssemblyLinearVelocity = Vector3.zero
+    fighter.root.AssemblyAngularVelocity = Vector3.zero
+    if not fighter.player then
+        humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+    end
+end
+
 local function startRound(duel, round)
     serial += 1
     duel.id = serial
@@ -118,7 +134,11 @@ local function startRound(duel, round)
         fighter.quit = false
         fighter.windupUntil = 0
         fighter.nextThink = 0
+        fighter.skillAt, fighter.solveTime = 0, nil
+        Armory.unequip(fighter)
+        fighter.weapon = "Fists"
         Arena.place(duel.map, fighter.character, fighter.slot, not duel.spar)
+        stand(fighter)
     end
     if duel.spar then return end
     duel.started = clock()
@@ -157,11 +177,28 @@ local function playRound(duel, round)
     end
     if first and not duel.spar then reward(first, "firstAccepted", "First Accepted") end
     for _, fighter in duel.fighters do
+        local weapon
+        if duel.spar then
+            weapon = Weapons.order[math.random(2, #Weapons.order)]
+        else
+            fighter.solveTime = fighter.solved and fighter.solved - duel.started or nil
+            weapon = Weapons.forSolveTime(fighter.solveTime)
+        end
         Arena.place(duel.map, fighter.character, fighter.slot, false)
+        Motion.reset(fighter.character)
+        stand(fighter)
+        Armory.equip(fighter, weapon)
     end
     setPhase(duel, "Ready", Config.READY_SECONDS)
     if not waitPhase(duel) then return false end
-    for _, fighter in duel.fighters do fighter.root.Anchored = false end
+    for _, fighter in duel.fighters do
+        stand(fighter)
+        -- Weapon skills charge for a moment so nobody gets bursted at the bell.
+        fighter.skillAt = clock() + 3
+        fighter.ultimateAt = clock() + 4
+        fighter.root.Anchored = false
+        if not fighter.player then pcall(function() fighter.root:SetNetworkOwner(nil) end) end
+    end
     setPhase(duel, "Combat", duel.spar and 30 or Config.COMBAT_SECONDS)
     local roundId = duel.id
     local function combatActive()
@@ -221,6 +258,7 @@ local function run(duel)
     end
     match = nil
     for _, fighter in duel.fighters do
+        Armory.unequip(fighter)
         if not fighter.player then
             fighter.character:Destroy()
         elseif not fighter.leftResult and fighter.player.Parent == Players
@@ -309,6 +347,7 @@ channel.OnServerEvent:Connect(function(player, action, value, id)
         if duel.phase == "Result" then
             fighter.leftResult = true
             duel.byPlayer[player] = nil
+            Armory.unequip(fighter)
             if player.Character == fighter.character and fighter.root.Parent then
                 Motion.reset(fighter.character)
                 fighter.root.Anchored = false
@@ -376,7 +415,7 @@ local function collect()
     for player, difficulty in botQueue do
         local fighter = playerFighter(player, 1)
         if fighter then
-            local bot = Bot.create(fighter.character, difficulty == "Spar" and "Rival" or difficulty)
+            local bot = Bot.create(fighter.character, difficulty == "Spar" and "Rookie" or difficulty)
             botQueue[player] = nil
             if bot then return {fighter, bot}, difficulty end
         end
@@ -384,17 +423,41 @@ local function collect()
     return fighters
 end
 
-while true do
-    local fighters, difficulty = collect()
-    if #fighters == 2 then
-        local a, b = table.unpack(fighters)
-        queue[a.player] = nil
-        if b.player then queue[b.player] = nil end
-        mapIndex = mapIndex % #maps + 1
-        local byPlayer = {[a.player] = a}
-        if b.player then byPlayer[b.player] = b end
-        match = {fighters = fighters, byPlayer = byPlayer, map = maps[mapIndex], difficulty = difficulty, spar = difficulty == "Spar"}
-        run(match)
+-- One failed match must never stop matchmaking: log it, clean up, and send everyone home.
+local function recover(fighters, problem)
+    warn("Match crashed: " .. tostring(problem))
+    match = nil
+    for _, fighter in fighters or {} do
+        pcall(Armory.unequip, fighter)
+        if not fighter.player then
+            if fighter.character then fighter.character:Destroy() end
+        elseif fighter.player.Parent == Players then
+            pcall(function()
+                Motion.reset(fighter.character)
+                fighter.root.Anchored = false
+                fighter.character:PivotTo(lobby.CFrame + Vector3.new(0, 4, 0))
+            end)
+            push(fighter.player)
+        end
     end
+end
+
+while true do
+    local fighters
+    local ok, problem = pcall(function()
+        local difficulty
+        fighters, difficulty = collect()
+        if #fighters == 2 then
+            local a, b = table.unpack(fighters)
+            queue[a.player] = nil
+            if b.player then queue[b.player] = nil end
+            mapIndex = mapIndex % #maps + 1
+            local byPlayer = {[a.player] = a}
+            if b.player then byPlayer[b.player] = b end
+            match = {fighters = fighters, byPlayer = byPlayer, map = maps[mapIndex], difficulty = difficulty, spar = difficulty == "Spar"}
+            run(match)
+        end
+    end)
+    if not ok then recover(fighters, problem) end
     task.wait(0.25)
 end

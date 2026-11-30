@@ -208,17 +208,17 @@ local function makeMap(name, center, accent, cargo)
         end
         -- Coding terminals.
         local x = side * 18
-        place("Coding station", Vector3.new(10, 1, 9), Vector3.new(x, 8.2, 9), night, Enum.Material.Metal, false)
-        led(Vector3.new(10, 0.24, 0.31), Vector3.new(x, 8.75, 13.35), sideColor, "Pulse")
-        place("Cabinet pedestal", Vector3.new(6.8, 7.4, 5), Vector3.new(x, 4, 10.8), steel, Enum.Material.Metal)
-        led(Vector3.new(6.9, 0.3, 0.3), Vector3.new(x, 7.3, 8.28), sideColor)
-        place("Cabinet housing", Vector3.new(7.4, 3.7, 1.7), Vector3.new(x, 10.4, 5.2), sideColor, Enum.Material.SmoothPlastic, false)
-        place("Cabinet bezel", Vector3.new(6.9, 3.3, 0.4), Vector3.new(x, 10.4, 4.25), night, nil, false)
-        place("Cabinet keypad", Vector3.new(7, 0.4, 1.5), Vector3.new(x, 8.9, 6.4), slate, nil, false)
+        place("Coding station", Vector3.new(10, 1, 9), Vector3.new(x, 8.2, 16), night, Enum.Material.Metal, false)
+        led(Vector3.new(10, 0.24, 0.31), Vector3.new(x, 8.75, 20.35), sideColor, "Pulse")
+        place("Cabinet pedestal", Vector3.new(6.8, 7.4, 5), Vector3.new(x, 4, 17.8), steel, Enum.Material.Metal)
+        led(Vector3.new(6.9, 0.3, 0.3), Vector3.new(x, 7.3, 15.28), sideColor)
+        place("Cabinet housing", Vector3.new(7.4, 3.7, 1.7), Vector3.new(x, 10.4, 12.2), sideColor, Enum.Material.SmoothPlastic, false)
+        place("Cabinet bezel", Vector3.new(6.9, 3.3, 0.4), Vector3.new(x, 10.4, 11.25), night, nil, false)
+        place("Cabinet keypad", Vector3.new(7, 0.4, 1.5), Vector3.new(x, 8.9, 13.4), slate, nil, false)
         for cap = -1, 1 do
-            led(Vector3.new(0.34, 0.16, 0.33), Vector3.new(x + cap * 0.65, 9.2, 6.7), ({cyan, gold, pink})[cap + 2])
+            led(Vector3.new(0.34, 0.16, 0.33), Vector3.new(x + cap * 0.65, 9.2, 13.7), ({cyan, gold, pink})[cap + 2])
         end
-        local console = place("Terminal screen", Vector3.new(6.2, 2.6, 0.5), Vector3.new(x, 10.45, 4.1), Color3.fromRGB(12, 10, 30), Enum.Material.Neon, false)
+        local console = place("Terminal screen", Vector3.new(6.2, 2.6, 0.5), Vector3.new(x, 10.45, 11.1), Color3.fromRGB(12, 10, 30), Enum.Material.Neon, false)
         console.Transparency = 0
         textOn(console, side == -1 and "PLAYER 1" or "PLAYER 2", sideColor)
     end
@@ -320,8 +320,8 @@ end
 
 function Arena.place(map, character, slot, coding)
     local side = slot == 1 and -1 or 1
-    local position = map.center + (coding and Vector3.new(side * 18, 12, 9) or Vector3.new(side * 13, 4, 0))
-    local target = map.center + (coding and Vector3.new(side * 18, 12, 0) or Vector3.new(-side * 13, 4, 0))
+    local position = map.center + (coding and Vector3.new(side * 18, 12, 16) or Vector3.new(side * 13, 4, 0))
+    local target = map.center + (coding and Vector3.new(side * 18, 12, 7) or Vector3.new(-side * 13, 4, 0))
     character:PivotTo(CFrame.lookAt(position, target))
 end
 
