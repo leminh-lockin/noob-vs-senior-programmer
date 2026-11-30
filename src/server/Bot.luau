@@ -1,3 +1,4 @@
+local Weapons = require(game:GetService("ReplicatedStorage").Shared.Weapons)
 local Bot = {}
 local random = Random.new()
 
@@ -24,7 +25,7 @@ function Bot.create(character, difficulty)
     local humanoid = model:FindFirstChildOfClass("Humanoid")
     if not root or not humanoid then model:Destroy() return nil end
     for _, object in model:GetDescendants() do
-        if object:IsA("LuaSourceContainer") or object:IsA("Accessory") or object:IsA("Tool") then
+        if object:IsA("LuaSourceContainer") or object:IsA("Accessory") or object:IsA("Tool") or object.Name == "DuelWeapon" then
             object:Destroy()
         elseif object:IsA("BasePart") and object.Name ~= "HumanoidRootPart" then
             object.Color = Color3.fromRGB(165, 66, 39)
@@ -35,8 +36,14 @@ function Bot.create(character, difficulty)
     humanoid.DisplayName = difficulty .. " Compiler"
     humanoid.WalkSpeed = profile.speed
     humanoid.Health = humanoid.MaxHealth
+    -- Never let the bot tumble into a ragdoll it cannot recover from.
+    for _, stateType in {Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.Physics} do
+        humanoid:SetStateEnabled(stateType, false)
+    end
+    -- Spawn far from the lobby so the clone never overlaps (and flings) the player it was copied from.
+    model:PivotTo(CFrame.new(0, 400, 0))
+    root.Anchored = true
     model.Parent = workspace
-    root:SetNetworkOwner(nil)
     return {character = model, root = root, humanoid = humanoid, profile = profile,
         name = humanoid.DisplayName, slot = 2, wins = 0, damage = 0, attempts = 0}
 end
@@ -82,7 +89,13 @@ function Bot.think(fighter, rival, now)
         if now >= fighter.blockAt then return "Block" end
         if now >= fighter.dashAt then return "Dash" end
     end
-    if fighter.skill and distance < 13 and now >= rival.guardUntil then return "Special" end
+    if fighter.skill and distance < 13 and now >= rival.guardUntil and now >= (fighter.ultimateAt or 0)
+        and random:NextNumber() < profile.aggression then return "Special" end
+    local skill = Weapons.get(fighter.weapon).skill
+    if skill and now >= (fighter.skillAt or 0) and distance < (skill.kind == "bolts" and 30 or skill.kind == "lunge" and 16 or 11)
+        and random:NextNumber() < profile.aggression * 0.6 then
+        return "Skill"
+    end
     if distance > 14 and distance < 25 and now >= fighter.dashAt and random:NextNumber() < profile.aggression then
         return "Dash"
     end

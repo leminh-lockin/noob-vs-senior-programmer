@@ -6,11 +6,13 @@ Race a friend to an Accepted Python submission, then spend the advantage in a Ro
 
 Solo algorithm drills can get repetitive. Code Duel gives both players the same small programming problem and puts the winner of that race in the arena with a stronger opening move.
 
+The original [project plan](PROJECT_DESIGN.md) used multiple-choice questions and a difficulty-based attack unlock. The current build uses one shared Python problem per round and awards Overclock to the earliest accepted submission. The duel now uses a best-of-three format.
+
 ## How It Works
 
 1. **Join Duel.** Two queued players spawn at the arena terminals and get the same statement, constraints, samples, and Python starter code.
 2. **Write and judge.** Run the public samples or submit for the full test set. The earliest submission that passes wins by server receipt time. Once the first Accepted verdict arrives, the other player has up to 12 seconds to finish. An earlier submission can still win if its verdict arrives later.
-3. **Fight.** First AC earns one Overclock. Both players can strike, throw a heavy attack, dash, or block. Time a guard just before a hit to earn a counter. Successive strikes build a short combo bonus. Higher HP wins at the bell. The duel ends at two wins or after three rounds.
+3. **Fight.** The first Accepted submission earns one Overclock. Every Accepted submission also unlocks a weapon, and faster solves earn better ones: 30 seconds or less gives the Legendary Recursion Staff (Stack Overflow bolts), 55 seconds or less gives the Epic Lambda Blade (Lambda Lunge), and any later Accepted gives the Rare Debug Hammer (Ground Slam). No solve means bare fists. Both players can strike, throw a heavy attack, dash, or block. Time a guard just before a hit to earn a counter. Successive strikes build a short combo bonus. Higher HP wins at the bell. The duel ends at two wins or after three rounds.
 4. **Rematch or practice.** Queue again from the results. Debug Pit and Stack Yard alternate. Solo Practice runs the same judge without a rival or timer. The three Compiler bot difficulties let one player run a full duel against an opponent that codes, strafes, blocks, and dashes.
 
 ![Editor, match server, Python judge, and combat architecture](system-diagram.svg)
@@ -45,6 +47,7 @@ Install Git, Node.js 20 or newer, [Roblox Studio](https://create.roblox.com/docs
 | Heavy Breaker | R |
 | Dash | E |
 | Block | G |
+| Weapon skill | T |
 | Overclock | Q |
 
 The on-screen buttons also work. Attacks have distinct windups, light strikes alternate arms, and fighters lean, recoil, and fall on a knockout. Use the standard Roblox drag and zoom controls in every mode. The FX switch reduces screen flashes. The Music switch mutes the background tracks separately from combat sounds.
@@ -65,7 +68,7 @@ print(sum(value for value in values if value % 2 == 0))
 
 ## Tech Stack and Storage
 
-Roblox Studio and Luau run the editor, arena, and match server. The local Node.js judge runs Python through Pyodide in timed workers. It supports common contest syntax and built-ins. Imports, private attributes, and file or network APIs are unavailable to submissions. Test cases live in the judge, and match and practice data live in temporary server memory.
+Roblox Studio and Luau run the editor, arena, and match server. Rojo builds the Studio place from the source tree. The local Node.js judge runs Python through Pyodide in timed workers. It supports common contest syntax and built-ins. Imports, private attributes, and file or network APIs are unavailable to submissions. Test cases live in the judge, and match and practice data live in temporary server memory. XP, coins, and career stats use Roblox DataStore in published experiences and remain temporary in Studio.
 
 The judge binds to localhost for Studio playtests. A Roblox cloud deployment requires a separately hosted judge with server authentication, stronger process isolation, and private ranked test data.
 
@@ -74,8 +77,9 @@ The judge binds to localhost for Studio playtests. A Roblox cloud deployment req
 - [x] Replace the quiz with a Python editor, samples, and judged submissions
 - [x] Award Overclock by earliest accepted submission time
 - [x] Add best-of-three combat, block, dash, and rematch
-- [x] Rebuild Debug Pit and Stack Yard
+- [x] Schedule feature: add Stack Yard and rotate the arena each duel
 - [x] Add solo practice and three Compiler bot difficulties
+- [x] Award weapons and signature moves by solve time
 - [x] Ship Factory Cartridge art, local textures, and responsive controls
 - [ ] Deploy an authenticated production judge
 - [ ] Add more original problems, animation sets, and ranked play

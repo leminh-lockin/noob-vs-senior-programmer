@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
 local SoundService = game:GetService("SoundService")
 local Ui = require(script.Parent:WaitForChild("Ui"))
+local Weapons = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Weapons"))
 
 local C = Ui.colors
 local Juice = {motion = true}
@@ -261,9 +262,11 @@ function Juice.combat(kind, data)
         local victim, attacker = data.victim, data.attacker
         local root = rootOf(victim)
         if not root then return end
-        local color = data.guarded and C.mute or data.counter and C.pink or actionColors[data.action] or C.text
+        local color = data.guarded and C.mute or data.counter and C.pink
+            or (data.action == "Skill" and Weapons.get(data.weapon).color) or actionColors[data.action] or C.text
         local at = root.Position + Vector3.new(0, 1, 0)
         local big = data.action ~= "Light" or data.counter or data.knockout
+        if data.action == "Skill" and data.weapon == "Staff" then big = data.knockout end
         Juice.burst(at, color, data.guarded and 8 or big and 34 or 16)
         Juice.orb(at, color, data.guarded and 3 or big and 7 or 4)
         if big then Juice.shockwave(root.Position - Vector3.new(0, 2.4, 0), color, data.action == "Special" and 22 or 13, 0.35) end
@@ -318,6 +321,42 @@ function Juice.combat(kind, data)
             end
         end
         Juice.sound("whoosh", data.action == "Light" and 1.25 or 0.85)
+    elseif kind == "skill" then
+        local weapon = Weapons.get(data.weapon)
+        local root = rootOf(data.character)
+        if root then
+            Juice.highlight(data.character, weapon.color, data.windup + 0.2)
+            Juice.burst(root.Position, weapon.color, 22)
+            Juice.shockwave(root.Position - Vector3.new(0, 2.4, 0), weapon.color, 9, data.windup + 0.1)
+        end
+        Juice.popup(data.character, string.upper(weapon.skill and weapon.skill.name or weapon.name) .. "!", weapon.color, 48)
+        if weapon.id == "Blade" then Juice.trail(data.character, weapon.color) end
+        Juice.sound("whoosh", 0.7)
+    elseif kind == "slam" then
+        local root = rootOf(data.character)
+        if root then
+            local floor = root.Position - Vector3.new(0, 2.6, 0)
+            Juice.shockwave(floor, C.orange, data.radius * 2, 0.45)
+            Juice.shockwave(floor, C.gold, data.radius * 1.3, 0.3)
+            Juice.burst(floor + Vector3.new(0, 0.5, 0), C.orange, 40)
+            Juice.orb(floor, C.orange, 8, 0.25)
+        end
+        Juice.sound("special", 1.1)
+        if data.character == player.Character then Juice.flash(C.orange, 0.12) end
+    elseif kind == "bolt" then
+        local from, to = rootOf(data.from), rootOf(data.to)
+        if not from or not to then return end
+        local start = from.Position + from.CFrame.LookVector * 2 + Vector3.new(0, 1.5, 0)
+        local bolt = worldPart({Name = "Bolt", Shape = Enum.PartType.Ball, Color = data.color or C.gold,
+            Size = Vector3.one * 1.1, CFrame = CFrame.new(start)})
+        local glow = Ui.new("PointLight", bolt, {Color = data.color or C.gold, Range = 10, Brightness = 3})
+        local a = Ui.new("Attachment", bolt, {Position = Vector3.new(0, 0.4, 0)})
+        local b = Ui.new("Attachment", bolt, {Position = Vector3.new(0, -0.4, 0)})
+        Ui.new("Trail", bolt, {Attachment0 = a, Attachment1 = b, Lifetime = 0.2, LightEmission = 1, FaceCamera = true,
+            Color = ColorSequence.new(data.color or C.gold), Transparency = NumberSequence.new(0, 1)})
+        Ui.tween(bolt, 0.14, {CFrame = CFrame.new(to.Position + Vector3.new(0, 1, 0))}, Enum.EasingStyle.Linear)
+        Debris:AddItem(bolt, 0.2)
+        Juice.sound("whoosh", 1.6)
     end
 end
 

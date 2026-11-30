@@ -13,9 +13,9 @@
   </g>
   <g font-family="Arial,sans-serif" fill="#eaf7ff" text-anchor="middle" font-size="17">
     <text x="118" y="91">Player 1 editor + HUD</text><text x="118" y="211">Player 2 editor + HUD</text>
-    <text x="456" y="125" font-weight="bold">Roblox match server</text><text x="456" y="154">Submission timestamps,</text><text x="456" y="180">rounds, HP, and results</text>
+    <text x="456" y="125" font-weight="bold">Roblox match server</text><text x="456" y="154">Submission timestamps,</text><text x="456" y="180">loadouts, HP, and results</text>
     <text x="794" y="79">Local Python judge</text><text x="794" y="101">Samples + hidden tests</text>
-    <text x="794" y="201">Arena and combat</text><text x="794" y="223">Dash, block, attacks</text>
+    <text x="794" y="201">Arena and combat</text><text x="794" y="223">Weapons and attacks</text>
     <text x="460" y="291" fill="#aebbd5">Players exchange actions and snapshots. Only the match server requests verdicts.</text>
   </g>
 </svg>
