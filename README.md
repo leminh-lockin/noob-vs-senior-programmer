@@ -54,6 +54,8 @@ The on-screen buttons also work. Attacks have distinct windups, light strikes al
 
 Lobby music is [Games with 8 Bit Hip Hop](https://create.roblox.com/store/asset/9048373263) by Jim Condelli. Combat music is [Chiptune](https://create.roblox.com/store/asset/1841610162) from KPM Main Series. Both tracks are from the Roblox Creator Store.
 
+The cabinet textures are embedded in the game source, so the Rojo build needs no separate art files. Some cabinet artwork was generated with ComfyUI and Stable Diffusion 1.5.
+
 ## Example
 
 For **Neon Checksum**, input `5` followed by `4 -3 6 5 8` produces `18`.
